@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistem Madrasah Tahfiz</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 16px; background: #f3f6f4; color: #1f2937; }
+    .container { max-width: 480px; margin: 0 auto; }
+    .card { background: #ffffff; border-radius: 14px; padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    h1, h2 { margin: 0 0 12px; color: #065f46; }
+    h1 { font-size: 1.4rem; }
+    h2 { font-size: 1.1rem; }
+    label { display: block; font-size: 0.9rem; font-weight: 600; margin: 12px 0 6px; }
+    input, select, textarea, button {
+      width: 100%; padding: 11px 12px; border-radius: 10px;
+      border: 1px solid #d1d5db; font-size: 1rem;
+    }
+    button {
+      margin-top: 14px; background: #059669; color: #fff;
+      border: none; font-weight: 600; cursor: pointer;
+    }
+    button:hover { background: #047857; }
+    button.secondary { background: #6b7280; margin-top: 8px; }
+    button.danger { background: #dc2626; width: auto; padding: 8px 14px; margin: 0; font-size: 0.85rem; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .msg { padding: 10px; border-radius: 8px; margin-top: 12px; font-size: 0.9rem; display: none; }
+    .msg.ok { background: #d1fae5; color: #065f46; display: block; }
+    .msg.err { background: #fee2e2; color: #991b1b; display: block; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+    .tabs button { flex: 1 1 45%; margin: 0; background: #e5e7eb; color: #374151; font-size: 0.92rem; }
+    .tabs button.active { background: #059669; color: #fff; }
+    .hidden { display: none; }
+    .log-item { border-bottom: 1px solid #e5e7eb; padding: 10px 0; font-size: 0.9rem; }
+    .log-item:last-child { border-bottom: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- SKRIN LOGIN -->
+    <div id="login-view" class="card">
+      <h1>Log Masuk Madrasah</h1>
+      <p style="margin:0 0 12px;font-size:0.9rem;color:#4b5563;">Masukkan email dan kata laluan akaun ustaz / ustazah.</p>
+      <label for="email">Email</label>
+      <input id="email" type="email" placeholder="@gmail.com" />
+      <label for="password">Kata Laluan</label>
+      <input id="password" type="password" placeholder="Masukkan kata laluan" />
+      <button id="btn-login">Log Masuk</button>
+      <div id="login-msg" class="msg"></div>
+    </div>
+
+    <!-- SKRIN UTAMA (LEPAS LOGIN) -->
+    <div id="app-view" class="hidden">
+      <div class="card">
+        <div class="header">
+          <div>
+            <h1 style="margin:0;">Assalamualaikum</h1>
+            <div id="user-name" style="font-size:0.9rem;color:#4b5563;">Memuat profil...</div>
+          </div>
+          <button id="btn-logout" class="danger">Log Keluar</button>
+        </div>
+        <div class="tabs">
+          <button id="tab-hafazan" class="active">Hafazan</button>
+          <button id="tab-fardu-ain">Fardu Ain</button>
+          <button id="tab-pelajar">+ Pelajar</button>
+          <button id="tab-rekod">Rekod</button>
+        </div>
+      </div>
+
+      <!-- TAB 1: BORANG HAFAZAN -->
+      <div id="panel-hafazan" class="card">
+        <h2>Rekod Hafazan (5 Fasa)</h2>
+        <label for="hf-student">Nama Pelajar</label>
+        <select id="hf-student"></select>
+        <label for="hf-stage">Fasa Hafazan</label>
+        <select id="hf-stage">
+          <option value="ambil_sabak">Ambil Sabak</option>
+          <option value="sabak">Sabak</option>
+          <option value="5_sabak">5 Sabak</option>
+          <option value="para_sabak">Para Sabak (1 Juzuk Penuh)</option>
+          <option value="mukhtar">Mukhtar (Juzuk Lama)</option>
+        </select>
+        <label for="hf-juzuk">Juzuk</label>
+        <input id="hf-juzuk" type="number" min="1" max="30" placeholder="Contoh: 1" />
+        <label for="hf-surah">Surah / Muka Surat</label>
+        <input id="hf-surah" type="text" placeholder="Contoh: Al-Baqarah ms 5-7" />
+        <label for="hf-status">Status</label>
+        <select id="hf-status">
+          <option value="selesai">Selesai / Lulus</option>
+          <option value="ulang">Perlu Ulang</option>
+          <option value="tidak_hadir">Tidak Hadir</option>
+        </select>
+        <label for="hf-notes">Catatan</label>
+        <textarea id="hf-notes" rows="2" placeholder="Catatan tambahan (jika ada)"></textarea>
+        <button id="btn-save-hf">Simpan Rekod Hafazan</button>
+        <div id="hf-msg" class="msg"></div>
+      </div>
+
+      <!-- TAB 2: BORANG FARDU AIN -->
+      <div id="panel-fardu-ain" class="card hidden">
+        <h2>Rekod Fardu Ain (45 Minit)</h2>
+        <label for="fa-student">Nama Pelajar</label>
+        <select id="fa-student"></select>
+        <label for="fa-subject">Madah</label>
+        <select id="fa-subject">
+          <option value="Fiqh">Fiqh</option>
+          <option value="Hadis Arbain">Hadis Arbain</option>
+          <option value="Tauhid">Tauhid</option>
+          <option value="Tajwid">Tajwid</option>
+          <option value="Bahasa Arab">Bahasa Arab</option>
+          <option value="Jawi">Jawi</option>
+          <option value="Ta'lim Muta'allim">Ta'lim Muta'allim</option>
+          <option value="Tasauf">Tasauf</option>
+          <option value="Khat">Khat</option>
+        </select>
+        <label for="fa-duration">Tempoh (minit)</label>
+        <input id="fa-duration" type="number" value="45" min="1" />
+        <label for="fa-notes">Catatan</label>
+        <textarea id="fa-notes" rows="2" placeholder="Tajuk / bab yang dipelajari"></textarea>
+        <button id="btn-save-fa">Simpan Rekod Fardu Ain</button>
+        <div id="fa-msg" class="msg"></div>
+      </div>
+
+      <!-- TAB 3: TAMBAH & SENARAI PELAJAR -->
+      <div id="panel-pelajar" class="card hidden">
+        <h2>Tambah Pelajar Baru</h2>
+        <label for="st-name">Nama Penuh Pelajar</label>
+        <input id="st-name" type="text" placeholder="Contoh: Aisyah binti Ahmad" />
+        <button id="btn-save-student">Simpan Pelajar</button>
+        <div id="st-msg" class="msg"></div>
+
+        <h2 style="margin-top:22px;">Senarai Pelajar</h2>
+        <div id="student-list">Memuat senarai...</div>
+      </div>
+
+      <!-- TAB 4: REKOD TERKINI -->
+      <div id="panel-rekod" class="card hidden">
+        <h2>Rekod Terkini</h2>
+        <div id="recent-logs">Memuat rekod...</div>
+        <button id="btn-refresh" class="secondary">Muat Semula Rekod</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://lyepsgemqplmnfxjfqyo.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_5vm_J_ka1UO7fhNc5B0GrA_1jqcwMWl";
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    let currentUser = null;
+
+    const showMsg = (id, text, isOk) => {
+      const el = document.getElementById(id);
+      el.textContent = text;
+      el.className = "msg " + (isOk ? "ok" : "err");
+    };
+
+    const switchTab = (tab) => {
+      ["hafazan", "fardu-ain", "pelajar", "rekod"].forEach(t => {
+        document.getElementById("tab-" + t).classList.toggle("active", t === tab);
+        document.getElementById("panel-" + t).classList.toggle("hidden", t !== tab);
+      });
+      if (tab === "rekod") loadRecentLogs();
+      if (tab === "pelajar") loadStudents();
+    };
+
+    document.getElementById("tab-hafazan").onclick = () => switchTab("hafazan");
+    document.getElementById("tab-fardu-ain").onclick = () => switchTab("fardu-ain");
+    document.getElementById("tab-pelajar").onclick = () => switchTab("pelajar");
+    document.getElementById("tab-rekod").onclick = () => switchTab("rekod");
+
+    async function loadStudents() {
+      const selects = [document.getElementById("hf-student"), document.getElementById("fa-student")];
+      const listBox = document.getElementById("student-list");
+      const { data, error } = await sb.from("students").select("id, full_name").order("full_name");
+
+      selects.forEach(s => {
+        s.innerHTML = "";
+        if (error) {
+          s.innerHTML = `<option value="">Ralat: ${error.message}</option>`;
+          return;
+        }
+        if (!data || data.length === 0) {
+          s.innerHTML = `<option value="">(Belum ada pelajar - tambah di tab + Pelajar)</option>`;
+          return;
+        }
+        data.forEach(st => {
+          s.innerHTML += `<option value="${st.id}">${st.full_name}</option>`;
+        });
+      });
+
+      if (error) {
+        listBox.innerHTML = `<div class="log-item">Ralat: ${error.message}</div>`;
+      } else if (!data || data.length === 0) {
+        listBox.innerHTML = `<div class="log-item">Belum ada pelajar didaftarkan.</div>`;
+      } else {
+        listBox.innerHTML = data.map((st, idx) =>
+          `<div class="log-item">${idx + 1}. <b>${st.full_name}</b></div>`
+        ).join("");
+      }
+    }
+
+    async function loadRecentLogs() {
+      const box = document.getElementById("recent-logs");
+      box.textContent = "Memuat...";
+      const { data: hf, error: errHf } = await sb
+        .from("hafazan_logs")
+        .select("log_date, stage, juzuk, status, students(full_name)")
+        .order("created_at", { ascending: false })
+        .limit(10);
+
+      const { data: fa, error: errFa } = await sb
+        .from("fardu_ain_logs")
+        .select("log_date, subject, duration_minutes, students(full_name)")
+        .order("created_at", { ascending: false })
+        .limit(10);
+
+      let html = "<strong>Hafazan</strong>";
+      if (errHf) html += `<div class='log-item'>Ralat Hafazan: ${errHf.message}</div>`;
+      else if (!hf || hf.length === 0) html += "<div class='log-item'>Tiada rekod lagi.</div>";
+      else hf.forEach(r => {
+        html += `<div class='log-item'>${r.log_date} • <b>${r.students?.full_name || '-'}</b> • ${r.stage} (Juzuk ${r.juzuk || '-'}) • ${r.status}</div>`;
+      });
+
+      html += "<br/><strong>Fardu Ain</strong>";
+      if (errFa) html += `<div class='log-item'>Ralat Fardu Ain: ${errFa.message}</div>`;
+      else if (!fa || fa.length === 0) html += "<div class='log-item'>Tiada rekod lagi.</div>";
+      else fa.forEach(r => {
+        html += `<div class='log-item'>${r.log_date} • <b>${r.students?.full_name || '-'}</b> • ${r.subject} (${r.duration_minutes} min)</div>`;
+      });
+      box.innerHTML = html;
+    }
+
+    async function enterApp(user) {
+      currentUser = user;
+      document.getElementById("login-view").classList.add("hidden");
+      document.getElementById("app-view").classList.remove("hidden");
+
+      const { data: profile, error: profErr } = await sb
+        .from("profiles")
+        .select("full_name, role")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (profErr) {
+        document.getElementById("user-name").textContent = `Ralat profil: ${profErr.message}`;
+      } else {
+        document.getElementById("user-name").textContent = profile
+          ? `${profile.full_name} (${profile.role})`
+          : user.email;
+      }
+
+      await loadStudents();
+    }
+
+    // LOGIN
+    document.getElementById("btn-login").onclick = async () => {
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      if (!email || !password) return showMsg("login-msg", "Sila isi email dan kata laluan.", false);
+
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) return showMsg("login-msg", "Gagal log masuk: " + error.message, false);
+      showMsg("login-msg", "Berjaya log masuk!", true);
+      enterApp(data.user);
+    };
+
+    // LOGOUT
+    document.getElementById("btn-logout").onclick = async () => {
+      await sb.auth.signOut();
+      currentUser = null;
+      document.getElementById("app-view").classList.add("hidden");
+      document.getElementById("login-view").classList.remove("hidden");
+    };
+
+    // SIMPAN PELAJAR
+    document.getElementById("btn-save-student").onclick = async () => {
+      const full_name = document.getElementById("st-name").value.trim();
+      if (!full_name) return showMsg("st-msg", "Sila isi nama penuh pelajar.", false);
+
+      const { error } = await sb.from("students").insert({ full_name });
+      if (error) return showMsg("st-msg", "Gagal tambah pelajar: " + error.message, false);
+
+      showMsg("st-msg", "Pelajar berjaya ditambah!", true);
+      document.getElementById("st-name").value = "";
+      await loadStudents();
+    };
+
+    // SIMPAN HAFAZAN
+    document.getElementById("btn-save-hf").onclick = async () => {
+      const student_id = document.getElementById("hf-student").value;
+      if (!student_id) return showMsg("hf-msg", "Sila pilih pelajar.", false);
+
+      const payload = {
+        student_id,
+        ustaz_id: currentUser.id,
+        stage: document.getElementById("hf-stage").value,
+        juzuk: document.getElementById("hf-juzuk").value ? Number(document.getElementById("hf-juzuk").value) : null,
+        surah_or_page: document.getElementById("hf-surah").value.trim() || null,
+        status: document.getElementById("hf-status").value,
+        notes: document.getElementById("hf-notes").value.trim() || null
+      };
+
+      const { error } = await sb.from("hafazan_logs").insert(payload);
+      if (error) return showMsg("hf-msg", "Gagal simpan: " + error.message, false);
+      showMsg("hf-msg", "Rekod hafazan berjaya disimpan!", true);
+      document.getElementById("hf-surah").value = "";
+      document.getElementById("hf-notes").value = "";
+    };
+
+    // SIMPAN FARDU AIN
+    document.getElementById("btn-save-fa").onclick = async () => {
+      const student_id = document.getElementById("fa-student").value;
+      if (!student_id) return showMsg("fa-msg", "Sila pilih pelajar.", false);
+
+      const payload = {
+        student_id,
+        ustaz_id: currentUser.id,
+        subject: document.getElementById("fa-subject").value,
+        duration_minutes: Number(document.getElementById("fa-duration").value) || 45,
+        notes: document.getElementById("fa-notes").value.trim() || null
+      };
+
+      const { error } = await sb.from("fardu_ain_logs").insert(payload);
+      if (error) return showMsg("fa-msg", "Gagal simpan: " + error.message, false);
+      showMsg("fa-msg", "Rekod Fardu Ain berjaya disimpan!", true);
+      document.getElementById("fa-notes").value = "";
+    };
+
+    document.getElementById("btn-refresh").onclick = loadRecentLogs;
+
+    // Semak sesi sedia ada bila halaman dibuka
+    sb.auth.getSession().then(({ data }) => {
+      if (data.session) enterApp(data.session.user);
+    });
+  </script>
+</body>
+</ht
