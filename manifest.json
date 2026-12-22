@@ -1,0 +1,9 @@
+{
+  "name": "Sistem Madrasah Tahfiz",
+  "short_name": "Madrasah Tahfiz",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f6f4",
+  "theme_color": "#059669"
+}
