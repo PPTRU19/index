@@ -1,6 +1,6 @@
 {
-  "name": "PPTRU APP",
-  "short_name": "PPTRU APP",
+  "name": "Sistem Madrasah Tahfiz",
+  "short_name": "Madrasah Tahfiz",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
