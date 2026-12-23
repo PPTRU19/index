@@ -133,9 +133,32 @@
     .c-tiada-keterangan { color: #dc2626; }
     #login-view { margin: -16px -16px -40px; min-height: 100vh; background: #f6f4ec; color: #12352a; }
 #login-view, #login-view * { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
-.lg-head { height: 300px; background: #065f46; color: #fff; border-radius: 0 0 36px 36px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 0 16px; text-align: center; }
-.lg-logo { width: 130px; height: 130px; object-fit: contain; }
+.lg-head {
+  position: relative;
+  overflow: hidden;
+  height: 300px;
+  background: linear-gradient(180deg, rgba(6, 95, 70, 0.45), rgba(4, 66, 48, 0.65)),
+              url("./madrasah-bg.jpg") center / cover no-repeat;
+  color: #fff;
+  border-radius: 0 0 36px 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 16px;
+  text-align: center;
+}
+.lg-logo {
+  width: 130px;
+  height: 130px;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.35));
+}
+.lg-head h1,
+.lg-head p {
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+}
 .lg-head h1 { margin: 8px 0 0; font-size: 30px; font-weight: 800; }
 .lg-head p { margin: 0; font-size: 14px; color: #d1eadf; }
 #login-form { padding: 32px 28px; }
