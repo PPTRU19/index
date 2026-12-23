@@ -253,7 +253,6 @@
 
     document.getElementById("login-form").addEventListener("submit", async (e) => {
   e.preventDefault();
-      alert("Butang ditekan");
   const msg = document.getElementById("login-err");
   msg.textContent = "Sedang log masuk...";
   try {
@@ -434,10 +433,10 @@
     msgEl.textContent = "Rekod hafazan disimpan!";
     e.target.reset();
     document.getElementById("hf-date").value = today;
-    await renderHafazanList();
+    await loadHafazanLogs();
   });
 
-  await renderHafazanList();
+  await loadHafazanLogs();
       } else if (tab === "fardu_ain") {
         tabTitle.textContent = "Rekod Fardu Ain";
         formPanel.innerHTML = `
@@ -720,8 +719,8 @@
       listPanel.innerHTML = data.map((r) => `
         <div class="record-row">
           <strong>${r.students?.full_name || "Pelajar"}</strong>
-          <span class="badge">${r.status || "Hafazan"}</span>
-          <div class="muted">${r.surah || ""}${r.note ? " · " + r.note : ""}</div>
+          <span class="badge">${r.log_date || ""}</span>
+<div class="muted">Sabaq baru: ${r.sabaq_baru || "-"}${r.note ? " · " + r.note : ""}</div>
         </div>
       `).join("");
     }
