@@ -212,7 +212,10 @@
       </div>
     </section>
   </main>
-
+<script>
+  window.onerror = (m, s, l) => alert("Ralat: " + m + " (baris " + l + ")");
+  window.addEventListener("unhandledrejection", (e) => alert("Ralat: " + (e.reason?.message || e.reason)));
+</script>
   <script>
     const SUPABASE_URL = "https://lyepsgemqplmnfxjfqyo.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_5vm_J_ka1UO7fhNc5B0GrA_1jqcwMWl";
@@ -250,6 +253,7 @@
 
     document.getElementById("login-form").addEventListener("submit", async (e) => {
   e.preventDefault();
+      alert("Butang ditekan");
   const msg = document.getElementById("login-err");
   msg.textContent = "Sedang log masuk...";
   try {
