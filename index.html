@@ -702,28 +702,37 @@
     }
 
     async function loadHafazanLogs() {
-      listPanel.innerHTML = `<div class="muted">Memuatkan rekod hafazan...</div>`;
-      const { data, error } = await sb
-        .from("hafazan_logs")
-        .select("*, students(full_name)")
-        .order("created_at", { ascending: false })
-        .limit(20);
-      if (error) {
-        listPanel.innerHTML = `<div class="msg-err">Ralat: ${error.message}</div>`;
-        return;
-      }
-      if (!data?.length) {
-        listPanel.innerHTML = `<div class="muted">Belum ada rekod hafazan.</div>`;
-        return;
-      }
-      listPanel.innerHTML = data.map((r) => `
-        <div class="record-row">
-          <strong>${r.students?.full_name || "Pelajar"}</strong>
-          <span class="badge">${r.log_date || ""}</span>
-<div class="muted">Sabaq baru: ${r.sabaq_baru || "-"}${r.note ? " · " + r.note : ""}</div>
-        </div>
-      `).join("");
-    }
+  listPanel.innerHTML = `<div class="muted">Memuatkan rekod hafazan...</div>`;
+  const { data, error } = await sb
+    .from("hafazan_logs")
+    .select("*, students(full_name)")
+    .order("log_date", { ascending: false, nullsFirst: false })
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (error) { listPanel.innerHTML = `<div class="msg-err">Ralat: ${error.message}</div>`; return; }
+  if (!data?.length) { listPanel.innerHTML = `<div class="muted">Belum ada rekod hafazan.</div>`; return; }
+
+  const esc = (t) => String(t ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const row = (label, value, done) => `
+    <div style="display:flex;gap:8px;padding:7px 0;border-top:1px solid #e5e7eb;font-size:13px;">
+      <span style="width:88px;color:#4b5563;">${label}</span>
+      <strong style="flex:1;">${esc(value) || "-"}</strong>
+      <strong style="color:${done ? "#065f46" : "#b91c1c"};">${done ? "✓ Selesai" : "✗ Belum"}</strong>
+    </div>`;
+
+  listPanel.innerHTML = data.map((r) => `
+    <div style="border:1px solid #d1d5db;border-radius:16px;padding:12px 14px;margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+        <strong>${esc(r.students?.full_name || "Pelajar")}</strong>
+        <span class="badge">${r.log_date ? r.log_date.split("-").reverse().join("/") : "-"}</span>
+      </div>
+      ${row("Sabaq Baru", r.sabaq_baru, r.sabaq_baru_done)}
+      ${row("5 Sabaq", r.lima_sabaq, r.lima_sabaq_done)}
+      ${row("Para Sabaq", r.para_sabaq, r.para_sabaq_done)}
+      ${row("Mukhtar", r.mukhtar, r.mukhtar_done)}
+      ${r.note ? `<div class="muted" style="margin-top:6px;">Catatan: ${esc(r.note)}</div>` : ""}
+    </div>`).join("");
+}
 
     async function saveFarduAin(e) {
       e.preventDefault();
