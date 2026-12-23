@@ -131,27 +131,45 @@
     .c-sakit { color: #d97706; }
     .c-cuti { color: #0284c7; }
     .c-tiada-keterangan { color: #dc2626; }
+    #login-view { margin: -16px -16px -40px; min-height: 100vh; background: #f6f4ec; color: #12352a; }
+#login-view, #login-view * { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+.lg-head { height: 300px; background: #065f46; color: #fff; border-radius: 0 0 36px 36px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 0 16px; text-align: center; }
+.lg-logo { width: 110px; height: 110px; object-fit: contain; background: #fff; border-radius: 50%; padding: 10px; }
+.lg-head h1 { margin: 8px 0 0; font-size: 30px; font-weight: 800; }
+.lg-head p { margin: 0; font-size: 14px; color: #d1eadf; }
+#login-form { padding: 32px 28px; }
+#login-form h2 { margin: 0; font-size: 20px; }
+#login-form .field { margin-top: 16px; }
+#login-form .field label { font-size: 14px; color: #12352a; margin-bottom: 8px; }
+#login-form .field input { height: 52px; padding: 0 16px; font-size: 16px; border-radius: 14px; border-color: #cfd8d2; }
+#login-form .btn { height: 54px; margin-top: 24px; font-size: 16px; border-radius: 14px; background: #065f46; }
   </style>
 </head>
 <body>
   <main class="app">
     <!-- SKRIN LOG MASUK -->
-    <section class="login-card" id="login-view">
-      <h1>PPTRU APP</h1>
-      <div class="muted">Sistem Rekod Madrasah Tahfiz &amp; Fardu Ain</div>
-      <form id="login-form">
-        <div class="field">
-          <label for="email">E-mel Guru</label>
-          <input id="email" type="email" required placeholder="maryammardhiyah1999@gmail.com" />
-        </div>
-        <div class="field">
-          <label for="password">Kata Laluan</label>
-          <input id="password" type="password" required placeholder="••••••••" />
-        </div>
-        <button class="btn" type="submit">Log Masuk</button>
-        <div class="msg-err" id="login-err"></div>
-      </form>
-    </section>
+<section id="login-view">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
+  <div class="lg-head">
+    <img class="lg-logo" src="./logo.png" alt="Logo madrasah">
+    <h1>PPTRU App</h1>
+    <p>Sistem Rekod Madrasah Tahfiz &amp; Fardu Ain</p>
+  </div>
+  <form id="login-form">
+    <h2>Assalamualaikum, cikgu</h2>
+    <div class="field">
+      <label for="email">E-mel Guru</label>
+      <input id="email" type="email" required placeholder="nama@contoh.com" />
+    </div>
+    <div class="field">
+      <label for="password">Kata Laluan</label>
+      <input id="password" type="password" required placeholder="Masukkan kata laluan" />
+    </div>
+    <button class="btn" type="submit">Log Masuk</button>
+    <div class="msg-err" id="login-err"></div>
+  </form>
+</section>
 
     <!-- MUKA DEPAN SELEPAS LOG MASUK -->
     <section id="home-view" class="hidden">
@@ -306,21 +324,112 @@
       setActiveMenu(tab);
       await loadStudents();
 
-      if (tab === "hafazan") {
-        tabTitle.textContent = "Rekod Hafazan";
-        formPanel.innerHTML = `
-          <form id="f-hafazan">
-            <div class="field"><label>Nama Pelajar</label><select id="h-student" required>${studentOptionsHTML()}</select></div>
-            <div class="field"><label>Surah / Ayat / Muka Surat</label><input id="h-surah" required placeholder="Contoh: Al-Baqarah ms 5-7" /></div>
-            <div class="field"><label>Status</label>
-              <select id="h-status"><option>Selesai / Lulus</option><option>Ulang / Murajaah</option><option>Perlu Bimbingan</option></select>
-            </div>
-            <div class="field"><label>Catatan</label><textarea id="h-note" placeholder="Catatan tambahan (jika ada)"></textarea></div>
-            <button class="btn" type="submit">Simpan Rekod Hafazan</button>
-            <div id="f-msg"></div>
-          </form>`;
-        document.getElementById("f-hafazan").onsubmit = saveHafazan;
-        loadHafazanLogs();
+      } else if (tab === "hafazan") {
+  tabTitle.textContent = "Rekod Hafazan";
+  listTitle.classList.remove("hidden");
+  listPanel.classList.remove("hidden");
+
+  const today = new Date().toISOString().slice(0, 10);
+  const studentOptionsHtml = (studentlist || [])
+    .map((s) => `<option value="${s.id}">${s.name}</option>`)
+    .join("");
+
+  formPanel.innerHTML = `
+    <form id="hafazan-form" style="display:flex;flex-direction:column;gap:12px;">
+      <div>
+        <label class="muted">Nama Pelajar</label>
+        <select id="hf-student" required>${studentOptionsHtml}</select>
+      </div>
+      <div>
+        <label class="muted">Tarikh</label>
+        <input id="hf-date" type="date" value="${today}" required />
+      </div>
+
+      <div class="record-row">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <strong>Sabaq Baru</strong>
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;">
+            <input id="hf-sabaq-baru-done" type="checkbox" /> ✓ Selesai
+          </label>
+        </div>
+        <input id="hf-sabaq-baru" type="text" placeholder="Contoh: Al-Mulk ayat 1–15 / ms 562" />
+      </div>
+
+      <div class="record-row">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <strong>5 Sabaq</strong>
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;">
+            <input id="hf-lima-done" type="checkbox" /> ✓ Selesai
+          </label>
+        </div>
+        <input id="hf-lima" type="text" placeholder="Contoh: 5 muka surat terakhir" />
+      </div>
+
+      <div class="record-row">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <strong>Para Sabaq</strong>
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;">
+            <input id="hf-para-done" type="checkbox" /> ✓ Selesai
+          </label>
+        </div>
+        <input id="hf-para" type="text" placeholder="Contoh: Juzuk 29 / Para 29" />
+      </div>
+
+      <div class="record-row">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <strong>Mukhtar (Bacaan Lama)</strong>
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;">
+            <input id="hf-mukhtar-done" type="checkbox" /> ✓ Selesai
+          </label>
+        </div>
+        <input id="hf-mukhtar" type="text" placeholder="Contoh: Juzuk 1–5 ulangan" />
+      </div>
+
+      <div>
+        <label class="muted">Catatan (pilihan)</label>
+        <input id="hf-note" type="text" placeholder="Contoh: Lancar / perlu ulang tajwid" />
+      </div>
+
+      <button class="btn" type="submit">Simpan Rekod Hafazan</button>
+      <div id="hf-msg" class="muted"></div>
+    </form>`;
+
+  document.getElementById("hafazan-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const msgEl = document.getElementById("hf-msg");
+    const { data: { user } } = await sb.auth.getUser();
+    if (!user) {
+      msgEl.textContent = "Sila log masuk semula.";
+      return;
+    }
+
+    const payload = {
+      student_id: document.getElementById("hf-student").value,
+      ustaz_id: user.id,
+      log_date: document.getElementById("hf-date").value,
+      sabaq_baru: document.getElementById("hf-sabaq-baru").value.trim() || null,
+      sabaq_baru_done: document.getElementById("hf-sabaq-baru-done").checked,
+      lima_sabaq: document.getElementById("hf-lima").value.trim() || null,
+      lima_sabaq_done: document.getElementById("hf-lima-done").checked,
+      para_sabaq: document.getElementById("hf-para").value.trim() || null,
+      para_sabaq_done: document.getElementById("hf-para-done").checked,
+      mukhtar: document.getElementById("hf-mukhtar").value.trim() || null,
+      mukhtar_done: document.getElementById("hf-mukhtar-done").checked,
+      note: document.getElementById("hf-note").value.trim() || null,
+    };
+
+    const { error } = await sb.from("hafazan_logs").insert(payload);
+    if (error) {
+      msgEl.textContent = "Gagal simpan: " + error.message;
+      return;
+    }
+    msgEl.textContent = "Rekod hafazan disimpan!";
+    e.target.reset();
+    document.getElementById("hf-date").value = today;
+    await renderHafazanList();
+  });
+
+  await renderHafazanList();
       } else if (tab === "fardu_ain") {
         tabTitle.textContent = "Rekod Fardu Ain";
         formPanel.innerHTML = `
