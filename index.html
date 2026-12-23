@@ -144,6 +144,86 @@
 #login-form .field label { font-size: 14px; color: #12352a; margin-bottom: 8px; }
 #login-form .field input { height: 52px; padding: 0 16px; font-size: 16px; border-radius: 14px; border-color: #cfd8d2; }
 #login-form .btn { height: 54px; margin-top: 24px; font-size: 16px; border-radius: 14px; background: #065f46; }
+    /* Rekod Hafazan (Zamrud Moden) */
+.hf-wrap { display: flex; flex-direction: column; gap: 12px; }
+.hf-top-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.hf-field label {
+  display: block; font-size: 11px; font-weight: 700; color: var(--emerald-dark);
+  text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 5px;
+}
+.hf-field select, .hf-field input {
+  width: 100%; height: 42px; padding: 0 12px; border-radius: 12px;
+  border: 1px solid #cbd5e1; background: #f8fafc; font-size: 13px;
+  font-weight: 600; color: var(--text); outline: none;
+}
+.hf-field select:focus, .hf-field input:focus {
+  border-color: var(--emerald); background: #fff;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12);
+}
+.hf-prog-box {
+  background: var(--emerald-soft); border: 1px solid #a7f3d0;
+  border-radius: 14px; padding: 10px 12px;
+}
+.hf-prog-head {
+  display: flex; justify-content: space-between; font-size: 12px;
+  font-weight: 700; color: var(--emerald-dark); margin-bottom: 6px;
+}
+.hf-prog-bar { height: 7px; background: #d1fae5; border-radius: 99px; overflow: hidden; }
+.hf-prog-fill {
+  height: 100%; width: 0%; background: var(--emerald);
+  border-radius: 99px; transition: width 0.25s ease;
+}
+.hf-card {
+  background: #f8fafc; border: 1.5px solid #e2e8f0;
+  border-radius: 16px; padding: 12px; transition: all 0.2s ease;
+}
+.hf-card.done {
+  background: var(--emerald-soft); border-color: var(--emerald);
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.08);
+}
+.hf-card-head {
+  display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;
+}
+.hf-title-group { display: flex; align-items: center; gap: 8px; }
+.hf-icon {
+  width: 28px; height: 28px; border-radius: 9px; background: #fff;
+  display: grid; place-items: center; font-size: 14px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+.hf-card-title { font-size: 13.5px; font-weight: 700; color: var(--text); }
+.hf-card input[type="text"] {
+  width: 100%; padding: 9px 12px; border-radius: 10px;
+  border: 1px solid #cbd5e1; background: #fff; font-size: 13px; color: var(--text);
+}
+.hf-card input[type="text"]:focus { outline: none; border-color: var(--emerald); }
+.hf-switch {
+  display: inline-flex; align-items: center; gap: 6px;
+  cursor: pointer; user-select: none; font-size: 12px; font-weight: 700; color: var(--muted);
+}
+.hf-switch input { display: none; }
+.hf-slider {
+  width: 36px; height: 20px; background: #cbd5e1; border-radius: 99px;
+  position: relative; transition: background 0.2s;
+}
+.hf-slider::after {
+  content: ""; position: absolute; width: 16px; height: 16px;
+  border-radius: 50%; background: #fff; top: 2px; left: 2px;
+  transition: transform 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+.hf-switch input:checked + .hf-slider { background: var(--emerald); }
+.hf-switch input:checked + .hf-slider::after { transform: translateX(16px); }
+.hf-switch.active-txt { color: var(--emerald-dark); }
+.hf-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.hf-chip {
+  background: #f1f5f9; border: 1px solid #e2e8f0; color: #334155;
+  font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 99px; cursor: pointer;
+}
+.hf-btn-save {
+  width: 100%; height: 48px; border: 0; border-radius: 14px;
+  background: linear-gradient(135deg, var(--emerald-dark), var(--emerald));
+  color: #fff; font-size: 14.5px; font-weight: 700; cursor: pointer;
+  box-shadow: 0 8px 18px rgba(5, 150, 105, 0.25); margin-top: 4px;
+}
   </style>
 </head>
 <body>
@@ -341,65 +421,87 @@
   const today = new Date().toISOString().slice(0, 10);
   const studentOptionsHtml = studentOptionsHTML();
 
+  const cardItem = (id, chkId, icon, title, ph) => `
+    <div class="hf-card" id="card-${chkId}">
+      <div class="hf-card-head">
+        <div class="hf-title-group">
+          <span class="hf-icon">${icon}</span>
+          <span class="hf-card-title">${title}</span>
+        </div>
+        <label class="hf-switch" id="lbl-${chkId}">
+          <input id="${chkId}" type="checkbox" class="hf-chk" />
+          <span class="hf-slider"></span>
+          <span class="hf-st-txt">Belum</span>
+        </label>
+      </div>
+      <input id="${id}" type="text" placeholder="${ph}" />
+    </div>`;
+
   formPanel.innerHTML = `
-    <form id="hafazan-form" style="display:flex;flex-direction:column;gap:12px;">
-      <div>
-        <label class="muted">Nama Pelajar</label>
-        <select id="hf-student" required>${studentOptionsHtml}</select>
-      </div>
-      <div>
-        <label class="muted">Tarikh</label>
-        <input id="hf-date" type="date" value="${today}" required />
-      </div>
-
-      <div class="record-row">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-          <strong>Sabaq Baru</strong>
-          <label style="display:flex;align-items:center;gap:6px;font-size:13px;">
-            <input id="hf-sabaq-baru-done" type="checkbox" /> ✓ Selesai
-          </label>
+    <form id="hafazan-form" class="hf-wrap">
+      <div class="hf-top-grid">
+        <div class="hf-field">
+          <label>Nama Pelajar</label>
+          <select id="hf-student" required>${studentOptionsHtml}</select>
         </div>
-        <input id="hf-sabaq-baru" type="text" placeholder="Contoh: Al-Mulk ayat 1–15 / ms 562" />
-      </div>
-
-      <div class="record-row">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-          <strong>5 Sabaq</strong>
-          <label style="display:flex;align-items:center;gap:6px;font-size:13px;">
-            <input id="hf-lima-done" type="checkbox" /> ✓ Selesai
-          </label>
+        <div class="hf-field">
+          <label>Tarikh</label>
+          <input id="hf-date" type="date" value="${today}" required />
         </div>
-        <input id="hf-lima" type="text" placeholder="Contoh: 5 muka surat terakhir" />
       </div>
 
-      <div class="record-row">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-          <strong>Para Sabaq</strong>
-          <label style="display:flex;align-items:center;gap:6px;font-size:13px;">
-            <input id="hf-para-done" type="checkbox" /> ✓ Selesai
-          </label>
+      <div class="hf-prog-box">
+        <div class="hf-prog-head">
+          <span>Kemajuan Sesi Hari Ini</span>
+          <span id="hf-prog-txt">0 / 4 Selesai</span>
         </div>
-        <input id="hf-para" type="text" placeholder="Contoh: Juzuk 29 / Para 29" />
+        <div class="hf-prog-bar"><div class="hf-prog-fill" id="hf-prog-fill"></div></div>
       </div>
 
-      <div class="record-row">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-          <strong>Mukhtar (Bacaan Lama)</strong>
-          <label style="display:flex;align-items:center;gap:6px;font-size:13px;">
-            <input id="hf-mukhtar-done" type="checkbox" /> ✓ Selesai
-          </label>
+      ${cardItem("hf-sabaq-baru", "hf-sabaq-baru-done", "📖", "Sabaq Baru", "Contoh: Al-Mulk ayat 1–15 / ms 562")}
+      ${cardItem("hf-lima", "hf-lima-done", "🔁", "5 Sabaq", "Contoh: 5 muka surat terakhir")}
+      ${cardItem("hf-para", "hf-para-done", "📚", "Para Sabaq", "Contoh: Juzuk 29 / Para 29")}
+      ${cardItem("hf-mukhtar", "hf-mukhtar-done", "🕰️", "Mukhtar (Bacaan Lama)", "Contoh: Juzuk 1–5 ulangan")}
+
+      <div class="hf-field" style="margin-top:4px;">
+        <label>Catatan (pilihan)</label>
+        <div class="hf-chips">
+          <button type="button" class="hf-chip" onclick="document.getElementById('hf-note').value='Lancar'">✨ Lancar</button>
+          <button type="button" class="hf-chip" onclick="document.getElementById('hf-note').value='Perlu ulang tajwid'">⚠️ Tajwid</button>
+          <button type="button" class="hf-chip" onclick="document.getElementById('hf-note').value='Ulang semula'">🔁 Ulang</button>
         </div>
-        <input id="hf-mukhtar" type="text" placeholder="Contoh: Juzuk 1–5 ulangan" />
-      </div>
-
-      <div>
-        <label class="muted">Catatan (pilihan)</label>
         <input id="hf-note" type="text" placeholder="Contoh: Lancar / perlu ulang tajwid" />
       </div>
 
-      <button class="btn" type="submit">Simpan Rekod Hafazan</button>
-      <div id="hf-msg" class="muted"></div>
+      <button class="hf-btn-save" type="submit">Simpan Rekod Hafazan</button>
+      <div id="hf-msg" class="muted" style="text-align:center;"></div>
     </form>`;
+
+  const updateProgress = () => {
+    const chks = document.querySelectorAll(".hf-chk");
+    let done = 0;
+    chks.forEach((chk) => {
+      const card = document.getElementById("card-" + chk.id);
+      const lbl = document.getElementById("lbl-" + chk.id);
+      const txt = lbl.querySelector(".hf-st-txt");
+      if (chk.checked) {
+        done++;
+        card.classList.add("done");
+        lbl.classList.add("active-txt");
+        txt.textContent = "Selesai";
+      } else {
+        card.classList.remove("done");
+        lbl.classList.remove("active-txt");
+        txt.textContent = "Belum";
+      }
+    });
+    document.getElementById("hf-prog-txt").textContent = `${done} / 4 Selesai`;
+    document.getElementById("hf-prog-fill").style.width = `${(done / 4) * 100}%`;
+  };
+
+  document.querySelectorAll(".hf-chk").forEach((chk) => {
+    chk.addEventListener("change", updateProgress);
+  });
 
   document.getElementById("hafazan-form").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -433,6 +535,7 @@
     msgEl.textContent = "Rekod hafazan disimpan!";
     e.target.reset();
     document.getElementById("hf-date").value = today;
+    updateProgress();
     await loadHafazanLogs();
   });
 
