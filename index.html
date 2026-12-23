@@ -106,7 +106,7 @@
       <form id="login-form">
         <div class="field">
           <label for="email">E-mel Guru</label>
-          <input id="email" type="email" required placeholder="@gmail.com" />
+          <input id="email" type="email" required placeholder="maryammardhiyah1999@gmail.com" />
         </div>
         <div class="field">
           <label for="password">Kata Laluan</label>
@@ -366,4 +366,174 @@
       e.preventDefault();
       const msg = document.getElementById("f-msg");
       const full_name = document.getElementById("s-name").value.trim();
-      const { error } = await sb.from
+      const { error } = await sb.from("students").insert({
+        full_name,
+        ustaz_id: currentUser.id
+      });
+      if (error) {
+        msg.className = "msg-err";
+        msg.textContent = "Gagal simpan: " + error.message;
+        return;
+      }
+      msg.className = "msg-ok";
+      msg.textContent = "Pelajar berjaya ditambah!";
+      e.target.reset();
+      await loadStudents();
+      renderStudents();
+    }
+
+    function renderStudents() {
+      if (!studentList.length) {
+        listPanel.innerHTML = `<div class="muted">Belum ada pelajar di bawah akaun ini.</div>`;
+        return;
+      }
+      listPanel.innerHTML = studentList.map((s) => `
+        <div class="record-row"><strong>${studentLabel(s)}</strong></div>
+      `).join("");
+    }
+
+    async function saveHafazan(e) {
+      e.preventDefault();
+      const msg = document.getElementById("f-msg");
+      const student_id = document.getElementById("h-student").value;
+      const surah = document.getElementById("h-surah").value.trim();
+      const status = document.getElementById("h-status").value;
+      const note = document.getElementById("h-note").value.trim();
+      if (!student_id) {
+        msg.className = "msg-err";
+        msg.textContent = "Sila pilih pelajar terlebih dahulu.";
+        return;
+      }
+      const { error } = await sb.from("hafazan_logs").insert({
+        student_id,
+        ustaz_id: currentUser.id,
+        surah,
+        status,
+        note
+      });
+      if (error) {
+        msg.className = "msg-err";
+        msg.textContent = "Gagal simpan: " + error.message;
+        return;
+      }
+      msg.className = "msg-ok";
+      msg.textContent = "Rekod hafazan disimpan!";
+      e.target.reset();
+      loadHafazanLogs();
+    }
+
+    async function loadHafazanLogs() {
+      listPanel.innerHTML = `<div class="muted">Memuatkan rekod hafazan...</div>`;
+      const { data, error } = await sb
+        .from("hafazan_logs")
+        .select("*, students(full_name)")
+        .order("created_at", { ascending: false })
+        .limit(20);
+      if (error) {
+        listPanel.innerHTML = `<div class="msg-err">Ralat: ${error.message}</div>`;
+        return;
+      }
+      if (!data?.length) {
+        listPanel.innerHTML = `<div class="muted">Belum ada rekod hafazan.</div>`;
+        return;
+      }
+      listPanel.innerHTML = data.map((r) => `
+        <div class="record-row">
+          <strong>${r.students?.full_name || "Pelajar"}</strong>
+          <span class="badge">${r.status || "Hafazan"}</span>
+          <div class="muted">${r.surah || ""}${r.note ? " · " + r.note : ""}</div>
+        </div>
+      `).join("");
+    }
+
+    async function saveFarduAin(e) {
+      e.preventDefault();
+      const msg = document.getElementById("f-msg");
+      const student_id = document.getElementById("fa-student").value;
+      const topic = document.getElementById("fa-topic").value;
+      const note = document.getElementById("fa-note").value.trim();
+      if (!student_id) {
+        msg.className = "msg-err";
+        msg.textContent = "Sila pilih pelajar terlebih dahulu.";
+        return;
+      }
+      const { error } = await sb.from("fardu_ain_logs").insert({
+        student_id,
+        ustaz_id: currentUser.id,
+        topic,
+        note
+      });
+      if (error) {
+        msg.className = "msg-err";
+        msg.textContent = "Gagal simpan: " + error.message;
+        return;
+      }
+      msg.className = "msg-ok";
+      msg.textContent = "Rekod fardu ain disimpan!";
+      e.target.reset();
+      loadFarduAinLogs();
+    }
+
+    async function loadFarduAinLogs() {
+      listPanel.innerHTML = `<div class="muted">Memuatkan rekod fardu ain...</div>`;
+      const { data, error } = await sb
+        .from("fardu_ain_logs")
+        .select("*, students(full_name)")
+        .order("created_at", { ascending: false })
+        .limit(20);
+      if (error) {
+        listPanel.innerHTML = `<div class="msg-err">Ralat: ${error.message}</div>`;
+        return;
+      }
+      if (!data?.length) {
+        listPanel.innerHTML = `<div class="muted">Belum ada rekod fardu ain.</div>`;
+        return;
+      }
+      listPanel.innerHTML = data.map((r) => `
+        <div class="record-row">
+          <strong>${r.students?.full_name || "Pelajar"}</strong>
+          <span class="badge">${r.topic || "Fardu Ain"}</span>
+          <div class="muted">${r.note || ""}</div>
+        </div>
+      `).join("");
+    }
+
+    async function loadCombinedLogs() {
+      listPanel.innerHTML = `<div class="muted">Memuatkan semua rekod...</div>`;
+      const [hRes, fRes] = await Promise.all([
+        sb.from("hafazan_logs").select("*, students(full_name)").order("created_at", { ascending: false }).limit(10),
+        sb.from("fardu_ain_logs").select("*, students(full_name)").order("created_at", { ascending: false }).limit(10)
+      ]);
+      const items = [
+        ...(hRes.data || []).map((r) => ({
+          name: r.students?.full_name || "Pelajar",
+          tag: "Hafazan · " + (r.status || ""),
+          sub: r.surah || r.note || "",
+          ts: r.created_at || ""
+        })),
+        ...(fRes.data || []).map((r) => ({
+          name: r.students?.full_name || "Pelajar",
+          tag: "Fardu Ain · " + (r.topic || ""),
+          sub: r.note || "",
+          ts: r.created_at || ""
+        }))
+      ].sort((a, b) => (b.ts || "").localeCompare(a.ts || ""));
+
+      if (!items.length) {
+        listPanel.innerHTML = `<div class="muted">Belum ada rekod tersimpan.</div>`;
+        return;
+      }
+      listPanel.innerHTML = items.map((r) => `
+        <div class="record-row">
+          <strong>${r.name}</strong>
+          <span class="badge">${r.tag}</span>
+          <div class="muted">${r.sub}</div>
+        </div>
+      `).join("");
+    }
+
+    sb.auth.onAuthStateChange((_event, session) => showView(session));
+    sb.auth.getSession().then(({ data: { session } }) => showView(session));
+  </script>
+</body>
+</html>
