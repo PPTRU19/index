@@ -95,6 +95,41 @@
     .stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
     .stat-box { background: var(--emerald-soft); border-radius: 14px; padding: 12px; text-align: center; }
     .stat-box strong { display: block; font-size: 20px; color: var(--emerald-dark); }
+    .att-filter-bar {
+  display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;
+}
+.att-filter-bar select, .att-filter-bar input {
+  flex: 1 1 120px; padding: 9px 11px; border-radius: 999px;
+  border: 1px solid #cbd5e1; background: #fff; font-size: 12px; font-weight: 600;
+}
+.att-card {
+  background: var(--card); border-radius: 18px; padding: 14px;
+  border: 1px solid #e2e8f0; margin-bottom: 12px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+}
+.att-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.att-name { font-size: 15px; font-weight: 700; color: var(--text); }
+.att-actions { display: flex; gap: 6px; }
+.att-icon-btn {
+  width: 32px; height: 32px; border-radius: 10px; border: 1px solid #e2e8f0;
+  background: #f8fafc; display: grid; place-items: center; font-size: 14px; cursor: pointer;
+}
+.att-pill {
+  display: inline-block; margin-top: 6px; padding: 3px 10px; border-radius: 999px;
+  font-size: 11px; font-weight: 700; background: var(--emerald-soft); color: var(--emerald-dark);
+}
+.att-pill.warn { background: #fef3c7; color: #b45309; }
+.att-counts {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+  margin-top: 12px; padding: 10px 6px; border-radius: 14px;
+  background: #f8fafc; border: 1px solid #eef2f6; text-align: center;
+}
+.att-counts span { display: block; font-size: 11px; font-weight: 600; }
+.att-counts strong { display: block; font-size: 16px; margin-top: 2px; }
+.c-hadir { color: #059669; }
+.c-sakit { color: #d97706; }
+.c-izin  { color: #0284c7; }
+.c-Tiada-keterangan  { color: #dc2626; }
   </style>
 </head>
 <body>
@@ -307,25 +342,136 @@
       }
 
       else if (tab === "kehadiran") {
-        tabTitle.textContent = "Rekod Kehadiran";
-        formPanel.innerHTML = `
-          <form id="f-att">
-            <div class="field"><label>Nama Pelajar</label><select id="a-student" required>${studentOptionsHTML()}</select></div>
-            <div class="field"><label>Status</label>
-              <select id="a-status"><option>Hadir</option><option>Tidak Hadir</option><option>Lewat</option><option>Cuti Sakit</option></select>
+  tabTitle.textContent = "Ringkasan Kehadiran";
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const monthStr = todayStr.slice(0, 7);
+
+  formPanel.innerHTML = `
+    <form id="f-att">
+      <div class="field"><label>Nama Pelajar</label><select id="a-student" required>${studentOptionsHTML()}</select></div>
+      <div class="field"><label>Tarikh</label><input id="a-date" type="date" value="${todayStr}" required /></div>
+      <div class="field"><label>Status</label>
+        <select id="a-status">
+          <option value="hadir">Hadir</option>
+          <option value="sakit">Sakit</option>
+          <option value="cuti">Cuti / Kebenaran</option>
+          <option value="tiada_keterangan">Tiada Keterangan</option>
+        </select>
+      </div>
+      <div class="field"><label>Catatan</label><input id="a-note" placeholder="Contoh: Demam / urusan keluarga" /></div>
+      <button class="btn" type="submit">Simpan Kehadiran</button>
+      <div id="f-msg"></div>
+    </form>`;
+
+  document.getElementById("f-att").onsubmit = async (e) => {
+    e.preventDefault();
+    const msg = document.getElementById("f-msg");
+    const student_id = document.getElementById("a-student").value;
+    const log_date = document.getElementById("a-date").value;
+    const status = document.getElementById("a-status").value;
+    const note = document.getElementById("a-note").value.trim();
+    if (!student_id) { msg.className = "msg-err"; msg.textContent = "Pilih pelajar dulu."; return; }
+
+    const { error } = await sb.from("attendance_logs").insert({
+      student_id, ustaz_id: currentUser.id, log_date, status, note
+    });
+    if (error) { msg.className = "msg-err"; msg.textContent = "Gagal simpan: " + error.message; return; }
+    msg.className = "msg-ok"; msg.textContent = "Kehadiran disimpan!";
+    renderAttendanceRecap(monthStr);
+  };
+
+  await renderAttendanceRecap(monthStr);
+}
+
+async function renderAttendanceRecap(monthStr) {
+  listPanel.innerHTML = `
+    <div class="att-filter-bar">
+      <input id="att-month" type="month" value="${monthStr}" />
+      <select id="att-filter">
+        <option value="all">Semua Pelajar</option>
+        <option value="perfect">Hadir Penuh</option>
+        <option value="alert">Ada Sakit / Cuti / Tiada Keterangan</option>
+      </select>
+    </div>
+    <div id="att-cards"><div class="muted">Mengira ringkasan...</div></div>`;
+
+  const monthEl = document.getElementById("att-month");
+  const filterEl = document.getElementById("att-filter");
+
+  async function draw() {
+    const m = monthEl.value;
+    const start = `${m}-01`;
+    const [y, mo] = m.split("-").map(Number);
+    const end = new Date(y, mo, 0).toISOString().slice(0, 10);
+
+    const { data, error } = await sb
+      .from("attendance_logs")
+      .select("student_id, status, log_date, note")
+      .gte("log_date", start)
+      .lte("log_date", end);
+
+    const cardsWrap = document.getElementById("att-cards");
+    if (error) { cardsWrap.innerHTML = `<div class="msg-err">Ralat: ${error.message}</div>`; return; }
+
+    const map = new Map();
+    studentList.forEach((s) => map.set(s.id, { hadir: 0, sakit: 0, cuti: 0, tiada_keterangan: 0, logs: [] }));
+    (data || []).forEach((r) => {
+      const item = map.get(r.student_id);
+      if (!item) return;
+      if (item[r.status] !== undefined) item[r.status] += 1;
+      item.logs.push(r);
+    });
+
+    const rows = studentList.filter((s) => {
+      const c = map.get(s.id);
+      const hasIssue = (c.sakit + c.cuti + c.tiada_keterangan) > 0;
+      if (filterEl.value === "perfect") return !hasIssue && c.hadir > 0;
+      if (filterEl.value === "alert") return hasIssue;
+      return true;
+    });
+
+    if (!rows.length) {
+      cardsWrap.innerHTML = `<div class="muted">Tiada rekod kehadiran untuk tapisan ini.</div>`;
+      return;
+    }
+
+    const labelStatus = { hadir: "Hadir", sakit: "Sakit", cuti: "Cuti / Kebenaran", tiada_keterangan: "Tiada Keterangan" };
+
+    cardsWrap.innerHTML = rows.map((s) => {
+      const c = map.get(s.id);
+      const hasIssue = (c.sakit + c.cuti + c.tiada_keterangan) > 0;
+      const badgeText = hasIssue ? "Perlu Semakan" : "Hadir Penuh";
+      const waText = encodeURIComponent(
+        `Ringkasan Kehadiran (${m}) - ${studentLabel(s)}: Hadir ${c.hadir}, Sakit ${c.sakit}, Cuti ${c.cuti}, Tiada Keterangan ${c.tiada_keterangan}`
+      );
+      const lastLog = c.logs[0] ? `${c.logs[0].log_date} (${labelStatus[c.logs[0].status] || c.logs[0].status})` : "Tiada catatan bulan ini";
+
+      return `
+        <div class="att-card">
+          <div class="att-head">
+            <div>
+              <div class="att-name">${studentLabel(s)}</div>
+              <span class="att-pill ${hasIssue ? "warn" : ""}">${badgeText}</span>
             </div>
-            <div class="field"><label>Catatan</label><input id="a-note" placeholder="Contoh: Urusan keluarga" /></div>
-            <button class="btn" type="submit">Simpan Kehadiran</button>
-            <div id="f-msg"></div>
-          </form>`;
-        document.getElementById("f-att").onsubmit = (e) => {
-          e.preventDefault();
-          const msg = document.getElementById("f-msg");
-          msg.className = "msg-err";
-          msg.textContent = "Jadual kehadiran belum disambung di Supabase (guna Hafazan / Fardu Ain buat masa ini).";
-        };
-        listPanel.innerHTML = `<div class="muted">Tiada jadual kehadiran di Supabase buat masa ini.</div>`;
-      }
+            <div class="att-actions">
+              <a class="att-icon-btn" href="https://wa.me/?text=${waText}" target="_blank" rel="noopener" title="Kongsi WhatsApp">💬</a>
+              <button class="att-icon-btn" type="button" title="Catatan terkini" onclick="alert('${studentLabel(s)}: ${lastLog}')">☰</button>
+            </div>
+          </div>
+          <div class="att-counts">
+            <div><span class="c-hadir">● Hadir</span><strong class="c-hadir">${c.hadir}</strong></div>
+            <div><span class="c-sakit">+ Sakit</span><strong class="c-sakit">${c.sakit}</strong></div>
+            <div><span class="c-cuti">✉ Cuti</span><strong class="c-cuti">${c.cuti}</strong></div>
+            <div><span class="c-tiada-keterangan">⊗ Tiada Keterangan</span><strong class="c-tiada-keterangan">${c.tiada_keterangan}</strong></div>
+          </div>
+        </div>`;
+    }).join("");
+  }
+
+  monthEl.onchange = draw;
+  filterEl.onchange = draw;
+  await draw();
+}
 
       else if (tab === "prestasi") {
         tabTitle.textContent = "Ringkasan Prestasi";
