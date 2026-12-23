@@ -209,7 +209,7 @@
 
     async function loadPrayerTimes() {
       try {
-        const res = await fetch("https://api.waktusolat.app/v2/solat/zone/SGR01");
+        const res = await fetch("https://api.waktusolat.app/v2/solat/SGR01");
         const data = await res.json();
         const today = data?.prayers?.[new Date().getDate() - 1];
         if (!today) return;
