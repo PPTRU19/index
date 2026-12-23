@@ -249,13 +249,20 @@
     }
 
     document.getElementById("login-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      document.getElementById("login-err").textContent = "";
-      const email = document.getElementById("email").value.trim();
-      const password = document.getElementById("password").value;
-      const { error } = await sb.auth.signInWithPassword({ email, password });
-      if (error) document.getElementById("login-err").textContent = error.message;
-    });
+  e.preventDefault();
+  const msg = document.getElementById("login-err");
+  msg.textContent = "Sedang log masuk...";
+  try {
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) { msg.textContent = "Ralat: " + error.message; return; }
+    msg.textContent = "Berjaya, membuka...";
+    showView(data.session);
+  } catch (err) {
+    msg.textContent = "Ralat: " + err.message;
+  }
+});
 
     async function logoutGuru() {
       await sb.auth.signOut();
