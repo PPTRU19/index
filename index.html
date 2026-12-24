@@ -668,7 +668,6 @@
     const petaHari = ["ahad", "isnin", "selasa", "rabu", "khamis", "jumaat", "sabtu"];
     document.getElementById("hari-jadual").value = petaHari[new Date().getDay()];
     renderJadualTab();
-  }
       } else {
         tabTitle.textContent = "Semua Rekod";
         formPanel.innerHTML = `<div class="muted">Gabungan rekod terkini daripada <code>hafazan_logs</code> dan <code>fardu_ain_logs</code>.</div>`;
