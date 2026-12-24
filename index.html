@@ -247,6 +247,83 @@
   color: #fff; font-size: 14.5px; font-weight: 700; cursor: pointer;
   box-shadow: 0 8px 18px rgba(5, 150, 105, 0.25); margin-top: 4px;
 }
+    .jadual-page-wrap {
+  display: none;
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 14px;
+  border: 1px solid #e2e8f0;
+  margin-top: 10px;
+}
+.jadual-page-wrap.open { display: block; }
+.jadual-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.jadual-back-btn {
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hari-strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+.hari-btn {
+  flex: 1 0 auto;
+  padding: 7px 10px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hari-btn.active { background: #14532d; border-color: #14532d; color: #ffffff; }
+.outing-wrap { display: none; margin: 10px 0; }
+.outing-wrap.show { display: block; }
+.outing-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.jadual-list { display: grid; gap: 7px; margin-top: 10px; }
+.jadual-pill-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 9px 13px;
+  border-radius: 14px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 0.9rem;
+}
+.jadual-pill-row.is-fa { background: #fef3c7; border-color: #f59e0b; color: #78350f; }
+.jadual-pill-row.is-outing { background: #ccfbf1; border-color: #14b8a6; color: #134e4a; }
+.jadual-masa {
+  flex: 0 0 auto;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #14532d;
+  font-weight: 700;
+  font-size: 0.78rem;
+}
+.jadual-pill-row.is-fa .jadual-masa { background: #fde68a; color: #92400e; }
+.jadual-pill-row.is-outing .jadual-masa { background: #99f6e4; color: #115e59; }
+
   </style>
 </head>
 <body>
@@ -642,72 +719,136 @@
         tabTitle.textContent = "Rekod Yuran";
         formPanel.innerHTML = `<div class="muted">Modul yuran belum disambung ke jadual Supabase.</div>`;
         listPanel.innerHTML = `<div class="muted">Tiada rekod yuran.</div>`;
-        } else if (tab === "jadual") {
+          } else if (tab === "jadual") {
     tabTitle.textContent = "Jadual Kelas & Fardu Ain";
+    formPanel.style.display = "none";
+    listPanel.style.display = "none";
 
-    formPanel.innerHTML = `
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-        <select id="hari-jadual" onchange="renderJadualTab()">
-          <option value="isnin">Isnin</option>
-          <option value="selasa">Selasa</option>
-          <option value="rabu">Rabu</option>
-          <option value="khamis">Khamis</option>
-          <option value="jumaat">Jumaat</option>
-          <option value="sabtu">Sabtu</option>
-          <option value="ahad">Ahad</option>
-        </select>
-        <label style="display:flex;align-items:center;gap:4px;">
+    let wrap = document.getElementById("jadual-page-wrap");
+    if (!wrap) {
+      wrap = document.createElement("div");
+      wrap.id = "jadual-page-wrap";
+      wrap.className = "jadual-page-wrap";
+      formPanel.parentNode.insertBefore(wrap, formPanel.nextSibling);
+    }
+
+    wrap.classList.add("open");
+    wrap.innerHTML = `
+      <div class="jadual-top-bar">
+        <strong>Jadual Harian Madrasah</strong>
+        <button type="button" class="jadual-back-btn" onclick="tutupHalamanJadual(true)">← Kembali</button>
+      </div>
+      <div class="hari-strip" id="hari-strip">
+        <button type="button" class="hari-btn" data-hari="isnin" onclick="pilihHariJadual('isnin')">Isn</button>
+        <button type="button" class="hari-btn" data-hari="selasa" onclick="pilihHariJadual('selasa')">Sel</button>
+        <button type="button" class="hari-btn" data-hari="rabu" onclick="pilihHariJadual('rabu')">Rab</button>
+        <button type="button" class="hari-btn" data-hari="khamis" onclick="pilihHariJadual('khamis')">Kha</button>
+        <button type="button" class="hari-btn" data-hari="jumaat" onclick="pilihHariJadual('jumaat')">Jum</button>
+        <button type="button" class="hari-btn" data-hari="sabtu" onclick="pilihHariJadual('sabtu')">Sab</button>
+        <button type="button" class="hari-btn" data-hari="ahad" onclick="pilihHariJadual('ahad')">Aha</button>
+      </div>
+      <div class="outing-wrap" id="outing-wrap">
+        <label class="outing-pill">
           <input type="checkbox" id="outing-jadual" onchange="renderJadualTab()"> Outing
         </label>
       </div>
-      <div id="isi-jadual-harian"></div>
+      <div class="jadual-list" id="isi-jadual-harian"></div>
     `;
 
-    listPanel.innerHTML = "";
-
     const petaHari = ["ahad", "isnin", "selasa", "rabu", "khamis", "jumaat", "sabtu"];
-    document.getElementById("hari-jadual").value = petaHari[new Date().getDay()];
-    renderJadualTab();
-      } else {
-        tabTitle.textContent = "Semua Rekod";
-        formPanel.innerHTML = `<div class="muted">Gabungan rekod terkini daripada <code>hafazan_logs</code> dan <code>fardu_ain_logs</code>.</div>`;
-        loadCombinedLogs();
-      }
+    pilihHariJadual(petaHari[new Date().getDay()]);
+  } else {
+    tutupHalamanJadual(false);
+    tabTitle.textContent = "Semua Rekod";
+    formPanel.innerHTML = `<div class="muted">Gabungan rekod terkini daripada log.</div>`;
+    loadCombinedLogs();
+  }
     }
 const JADUAL_HARIAN_DATA = {
   biasa: [
     "04:30 Bangun, mandi, tahajud",
     "05:30 Sabaq baru",
-    "Subuh–07:30 Solat & 5 sabaq",
-    "07:30–08:30 Sarapan & khidmat",
-    "08:30–11:30 Para sabaq & mukhtar",
-    "11:30–14:30 Rehat, makan & Zohor",
-    "14:30–16:00 Ulang pelajaran lama",
-    "16:00–16:45 Fardu Ain (45 minit)",
+    "Subuh-07:30 Solat & 5 sabaq",
+    "07:30-08:30 Sarapan & khidmat",
+    "08:30-11:30 Para sabaq & mukhtar",
+    "11:30-14:30 Rehat, makan & Zohor",
+    "14:30-16:00 Ulang pelajaran lama",
+    "16:00-16:45 Fardu Ain (45 minit)",
     "Asar Taklim Fadilat Amal",
     "18:45/19:00 Ayatul Hirzi (surau)",
-    "Maghrib–21:00 Kelas malam",
+    "Maghrib-21:00 Kelas malam",
     "21:00 Isya, Istighosah & mesyuarat",
     "22:45 Taklim dorm & adab tidur",
     "23:00 Tidur"
   ],
-  sabtuBiasa: ["05:30–11:30 Kelas & khidmat", "11:30 Cuti hingga Ahad petang"],
-  sabtuOuting: ["05:30–11:30 Kelas pagi", "Lepas kelas–18:00 Outing", "Malam–23:00 Rutin & tidur"],
-  ahadBiasa: ["Pagi–07:30 Sabaq", "Gotong-royong", "Petang–23:00 Rutin & tidur"],
-  ahadOuting: ["10:00–Sebelum Asar Outing", "Asar di madrasah & rutin malam"]
+  sabtuBiasa: [
+    "05:30-11:30 Kelas & khidmat",
+    "11:30 Cuti hingga Ahad petang"
+  ],
+  sabtuOuting: [
+    "05:30-11:30 Kelas pagi",
+    "Lepas kelas-18:00 Outing",
+    "Malam-23:00 Rutin & tidur"
+  ],
+  ahadBiasa: [
+    "Pagi-07:30 Sabaq",
+    "Gotong-royong",
+    "Petang-23:00 Rutin & tidur"
+  ],
+  ahadOuting: [
+    "10:00-Sebelum Asar Outing",
+    "Asar di madrasah & rutin malam"
+  ]
 };
 
+let hariAktifJadual = "isnin";
+
+function tutupHalamanJadual(kembaliKeHafazan = false) {
+  const wrap = document.getElementById("jadual-page-wrap");
+  if (wrap) wrap.classList.remove("open");
+  formPanel.style.display = "";
+  listPanel.style.display = "";
+  if (kembaliKeHafazan && typeof switchTab === "function") {
+    switchTab("hafazan");
+  }
+}
+
+function pilihHariJadual(hari) {
+  hariAktifJadual = hari;
+  document.querySelectorAll(".hari-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.hari === hari);
+  });
+  const outingWrap = document.getElementById("outing-wrap");
+  const isWeekend = hari === "sabtu" || hari === "ahad";
+  if (outingWrap) outingWrap.classList.toggle("show", isWeekend);
+  if (!isWeekend) {
+    const cb = document.getElementById("outing-jadual");
+    if (cb) cb.checked = false;
+  }
+  renderJadualTab();
+}
+
 function renderJadualTab() {
-  const hari = document.getElementById("hari-jadual")?.value || "isnin";
   const outing = document.getElementById("outing-jadual")?.checked || false;
   const el = document.getElementById("isi-jadual-harian");
   if (!el) return;
 
   let senarai = JADUAL_HARIAN_DATA.biasa;
-  if (hari === "sabtu") senarai = outing ? JADUAL_HARIAN_DATA.sabtuOuting : JADUAL_HARIAN_DATA.sabtuBiasa;
-  if (hari === "ahad") senarai = outing ? JADUAL_HARIAN_DATA.ahadOuting : JADUAL_HARIAN_DATA.ahadBiasa;
+  if (hariAktifJadual === "sabtu") {
+    senarai = outing ? JADUAL_HARIAN_DATA.sabtuOuting : JADUAL_HARIAN_DATA.sabtuBiasa;
+  }
+  if (hariAktifJadual === "ahad") {
+    senarai = outing ? JADUAL_HARIAN_DATA.ahadOuting : JADUAL_HARIAN_DATA.ahadBiasa;
+  }
 
-  el.innerHTML = senarai.map(item => `<div class="record-row">• ${item}</div>`).join("");
+  el.innerHTML = senarai.map((item) => {
+    const isFa = /fardu ain/i.test(item);
+    const isOuting = /outing/i.test(item);
+    const cls = isFa ? "jadual-pill-row is-fa" : isOuting ? "jadual-pill-row is-outing" : "jadual-pill-row";
+    const [masa, ...rest] = item.split(" ");
+    const tajuk = rest.join(" ") || item;
+    return `<div class="${cls}"><span class="jadual-masa">${masa}</span><span>${tajuk}</span></div>`;
+  }).join("");
 }
 
     async function renderAttendanceRecap(monthStr) {
