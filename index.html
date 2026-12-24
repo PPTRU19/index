@@ -249,13 +249,16 @@
 }
     .jadual-page-wrap {
   display: none;
-  background: #ffffff;
-  border-radius: 18px;
-  padding: 14px;
-  border: 1px solid #e2e8f0;
-  margin-top: 10px;
 }
-.jadual-page-wrap.open { display: block; }
+.jadual-page-wrap.open {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background: #f3f6f5;
+  overflow-y: auto;
+  padding: 16px;
+}
 .jadual-top-bar {
   display: flex;
   align-items: center;
@@ -719,7 +722,7 @@
         tabTitle.textContent = "Rekod Yuran";
         formPanel.innerHTML = `<div class="muted">Modul yuran belum disambung ke jadual Supabase.</div>`;
         listPanel.innerHTML = `<div class="muted">Tiada rekod yuran.</div>`;
-          } else if (tab === "jadual") {
+      } else if (tab === "jadual") {
     tabTitle.textContent = "Jadual Kelas & Fardu Ain";
     formPanel.style.display = "none";
     listPanel.style.display = "none";
@@ -733,6 +736,7 @@
     }
 
     wrap.classList.add("open");
+    document.body.style.overflow = "hidden";
     wrap.innerHTML = `
       <div class="jadual-top-bar">
         <strong>Jadual Harian Madrasah</strong>
@@ -806,6 +810,7 @@ let hariAktifJadual = "isnin";
 function tutupHalamanJadual(kembaliKeHafazan = false) {
   const wrap = document.getElementById("jadual-page-wrap");
   if (wrap) wrap.classList.remove("open");
+  document.body.style.overflow = "";
   formPanel.style.display = "";
   listPanel.style.display = "";
   if (kembaliKeHafazan && typeof switchTab === "function") {
