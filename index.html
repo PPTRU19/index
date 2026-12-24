@@ -1080,6 +1080,7 @@ function renderJadualTab() {
       }
       if (!data?.length) {
         listPanel.innerHTML = `<div class="muted">Belum ada rekod fardu ain.</div>`;
+        paparJadualFA();
         return;
       }
       listPanel.innerHTML = data.map((r) => `
@@ -1089,6 +1090,72 @@ function renderJadualTab() {
           <div class="muted">${r.note || ""}</div>
         </div>
       `).join("");
+paparJadualFA();
+    }
+    function paparJadualFA() {
+      document.getElementById("jadualFarduAin")?.remove();
+      const root = document.createElement("div");
+      root.id = "jadualFarduAin";
+      root.innerHTML = `
+  <style>
+  #jadualFarduAin { --jfa-hijau: #14532d; margin: 16px 0; color: #12261c; }
+  #jadualFarduAin * { box-sizing: border-box; }
+  #jadualFarduAin .jfa-head { background: var(--jfa-hijau); color: #fff; border-radius: 20px; padding: 16px; margin-bottom: 14px; font-size: 14px; }
+  #jadualFarduAin h3 { margin: 0 0 6px; font-size: 20px; color: #fff; }
+  #jadualFarduAin .jfa-body { display: flex; gap: 12px; align-items: flex-start; }
+  #jadualFarduAin .jfa-days { width: 84px; flex: none; display: grid; gap: 8px; }
+  #jadualFarduAin .jfa-days button { width: 100%; height: 52px; margin: 0; padding: 0; border: 0; border-radius: 16px; background: #fff; color: #12261c; font: 700 14px/1 inherit; font-family: inherit; cursor: pointer; }
+  #jadualFarduAin .jfa-days button.aktif { background: var(--jfa-hijau); color: #fff; }
+  #jadualFarduAin .jfa-list { flex: 1; min-width: 0; display: grid; gap: 12px; }
+  #jadualFarduAin .jfa-card { background: #fff; border: 1px solid #dce3dd; color: #46554c; border-radius: 20px; padding: 16px; font-size: 14px; }
+  #jadualFarduAin .jfa-card.kini { background: #fef3c7; border-color: #fcd34d; color: #4a2e05; }
+  #jadualFarduAin .jfa-card h4 { margin: 6px 0; font-size: 20px; }
+  </style>
+  <div class="jfa-head"><h3>Jadual Kelas Fardu Ain</h3><span class="jfa-minggu"></span></div>
+  <div class="jfa-body">
+    <div class="jfa-days"></div>
+    <div class="jfa-list"></div>
+  </div>`;
+      listPanel.appendChild(root);
+
+  const JADUAL = {
+    Isnin: [
+      { nama: "Feqah", minggu: [1, 3], nota: "Semakan hukum ibadah harian" },
+      { nama: "Hadis Arbain", minggu: [2, 4], nota: "Hafalan & syarah matan ringkas" }
+    ],
+    Selasa: [{ nama: "Tauhid", nota: "Akidah asas & latih tubi sifat/rukun" }],
+    Rabu: [{ nama: "Tajwid", nota: "Makhraj, hukum bacaan & praktikal mushaf" }],
+    Khamis: [
+      { nama: "Bahasa Arab", minggu: [1, 3], nota: "Kosa kata / hiwar" },
+      { nama: "Jawi", minggu: [2, 4], nota: "Ejaan atau penulisan Jawi" }
+    ],
+    Jumaat: [
+      { nama: "Adab & Doa", minggu: [1, 3], nota: "Adab pelajar & bacaan doa harian" },
+      { nama: "Khat", minggu: [2, 4], nota: "Latihan khat" }
+    ]
+  };
+
+  function papar(hari) {
+    const mingguKe = Math.ceil(new Date().getDate() / 7);
+    const kini = k => !k.minggu || k.minggu.includes(mingguKe);
+    root.querySelector(".jfa-minggu").textContent = "Minggu ke-" + mingguKe + " bulan ini";
+
+    const days = root.querySelector(".jfa-days");
+    days.innerHTML = Object.keys(JADUAL).map(h =>
+      `<button type="button" data-hari="${h}" class="${h === hari ? "aktif" : ""}">${h}</button>`).join("");
+    days.querySelectorAll("button").forEach(b => b.onclick = () => papar(b.dataset.hari));
+
+    root.querySelector(".jfa-list").innerHTML = [...JADUAL[hari]]
+      .sort((a, b) => kini(b) - kini(a))
+      .map(k => {
+        const label = !k.minggu ? "Setiap minggu" : kini(k) ? "Minggu ini" : "Minggu " + k.minggu.join(" & ");
+        return `<div class="jfa-card${kini(k) ? " kini" : ""}"><b>${label} · 16:00–16:45</b><h4>${k.nama}</h4>${k.nota}</div>`;
+      }).join("");
+  }
+
+  // Buka ikut hari ini; hujung minggu papar Isnin
+  const hariIni = [null, "Isnin", "Selasa", "Rabu", "Khamis", "Jumaat"][new Date().getDay()];
+  papar(hariIni || "Isnin");
     }
 
     async function loadCombinedLogs() {
