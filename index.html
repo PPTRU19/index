@@ -642,40 +642,74 @@
         tabTitle.textContent = "Rekod Yuran";
         formPanel.innerHTML = `<div class="muted">Modul yuran belum disambung ke jadual Supabase.</div>`;
         listPanel.innerHTML = `<div class="muted">Tiada rekod yuran.</div>`;
-      } else if (tab === "jadual") {
-  tabTitle.textContent = "Jadual Kelas & Fardu Ain";
-  const pdfUrl = "./JADUAL-TENAGA-PENGAJAR-2027.pdf";
+        } else if (tab === "jadual") {
+    tabTitle.textContent = "Jadual Kelas & Fardu Ain";
 
-  formPanel.innerHTML = `
-    <div style="font-weight:700;margin-bottom:6px;">Jadual Kelas Harian</div>
-    <div class="record-row"><strong>07:45 – 09:30</strong><div class="muted">Hafazan / Tasmik Pagi</div></div>
-    <div class="record-row"><strong>10:00 – 11:30</strong><div class="muted">Fardu Ain &amp; Tajwid</div></div>
-    <div class="record-row"><strong>14:30 – 16:00</strong><div class="muted">Murajaah &amp; Kelas Petang</div></div>
-    <div style="display:flex;gap:8px;margin-top:12px;">
-      <a class="btn" href="${pdfUrl}" target="_blank" rel="noopener" style="margin-top:0;text-align:center;text-decoration:none;">
-        📄 Buka PDF
-      </a>
-      <a class="btn" href="${pdfUrl}" download="JADUAL-TENAGA-PENGAJAR-2027.pdf" style="margin-top:0;background:#047857;text-align:center;text-decoration:none;">
-        ⬇️ Muat Turun
-      </a>
-    </div>`;
+    formPanel.innerHTML = `
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <select id="hari-jadual" onchange="renderJadualTab()">
+          <option value="isnin">Isnin</option>
+          <option value="selasa">Selasa</option>
+          <option value="rabu">Rabu</option>
+          <option value="khamis">Khamis</option>
+          <option value="jumaat">Jumaat</option>
+          <option value="sabtu">Sabtu</option>
+          <option value="ahad">Ahad</option>
+        </select>
+        <label style="display:flex;align-items:center;gap:4px;">
+          <input type="checkbox" id="outing-jadual" onchange="renderJadualTab()"> Outing
+        </label>
+      </div>
+      <div id="isi-jadual-harian"></div>
+    `;
 
-  listPanel.innerHTML = `
-    <div style="font-weight:700;margin-bottom:8px;">Tambahan: Jadual Fardu Ain / Tenaga Pengajar (PDF)</div>
-    <iframe
-      src="${pdfUrl}#view=FitH"
-      style="width:100%;height:420px;border:1px solid #e2e8f0;border-radius:14px;"
-      title="Jadual Tenaga Pengajar PDF">
-    </iframe>
-    <div class="muted" style="margin-top:8px;">
-      Jika PDF tidak kelihatan di telefon, guna butang <strong>Buka PDF</strong> di atas.
-    </div>`
+    listPanel.innerHTML = "";
+
+    const petaHari = ["ahad", "isnin", "selasa", "rabu", "khamis", "jumaat", "sabtu"];
+    document.getElementById("hari-jadual").value = petaHari[new Date().getDay()];
+    renderJadualTab();
+  }
       } else {
         tabTitle.textContent = "Semua Rekod";
         formPanel.innerHTML = `<div class="muted">Gabungan rekod terkini daripada <code>hafazan_logs</code> dan <code>fardu_ain_logs</code>.</div>`;
         loadCombinedLogs();
       }
     }
+const JADUAL_HARIAN_DATA = {
+  biasa: [
+    "04:30 Bangun, mandi, tahajud",
+    "05:30 Sabaq baru",
+    "Subuh–07:30 Solat & 5 sabaq",
+    "07:30–08:30 Sarapan & khidmat",
+    "08:30–11:30 Para sabaq & mukhtar",
+    "11:30–14:30 Rehat, makan & Zohor",
+    "14:30–16:00 Ulang pelajaran lama",
+    "16:00–16:45 Fardu Ain (45 minit)",
+    "Asar Taklim Fadilat Amal",
+    "18:45/19:00 Ayatul Hirzi (surau)",
+    "Maghrib–21:00 Kelas malam",
+    "21:00 Isya, Istighosah & mesyuarat",
+    "22:45 Taklim dorm & adab tidur",
+    "23:00 Tidur"
+  ],
+  sabtuBiasa: ["05:30–11:30 Kelas & khidmat", "11:30 Cuti hingga Ahad petang"],
+  sabtuOuting: ["05:30–11:30 Kelas pagi", "Lepas kelas–18:00 Outing", "Malam–23:00 Rutin & tidur"],
+  ahadBiasa: ["Pagi–07:30 Sabaq", "Gotong-royong", "Petang–23:00 Rutin & tidur"],
+  ahadOuting: ["10:00–Sebelum Asar Outing", "Asar di madrasah & rutin malam"]
+};
+
+function renderJadualTab() {
+  const hari = document.getElementById("hari-jadual")?.value || "isnin";
+  const outing = document.getElementById("outing-jadual")?.checked || false;
+  const el = document.getElementById("isi-jadual-harian");
+  if (!el) return;
+
+  let senarai = JADUAL_HARIAN_DATA.biasa;
+  if (hari === "sabtu") senarai = outing ? JADUAL_HARIAN_DATA.sabtuOuting : JADUAL_HARIAN_DATA.sabtuBiasa;
+  if (hari === "ahad") senarai = outing ? JADUAL_HARIAN_DATA.ahadOuting : JADUAL_HARIAN_DATA.ahadBiasa;
+
+  el.innerHTML = senarai.map(item => `<div class="record-row">• ${item}</div>`).join("");
+}
 
     async function renderAttendanceRecap(monthStr) {
       listPanel.innerHTML = `
