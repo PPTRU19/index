@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PPTRU APP · Madrasah Tahfiz</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#059669" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --emerald: #059669;
+      --emerald-dark: #047857;
+      --emerald-soft: #ecfdf5;
+      --bg: #f3f6f5;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --radius: 20px;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    .app { max-width: 480px; margin: 0 auto; min-height: 100vh; padding: 16px 16px 40px; }
+    .hidden { display: none !important; }
+
+    /* Kad Log Masuk */
+    .login-card {
+      background: var(--card); border-radius: 24px; padding: 24px 20px; margin-top: 32px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+    }
+    .login-card h1 { margin: 0 0 6px; font-size: 20px; color: var(--emerald-dark); }
+    .field { margin-top: 12px; }
+    .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; color: #334155; }
+    .field input, .field select, .field textarea {
+      width: 100%; padding: 11px 13px; border-radius: 13px; border: 1px solid #cbd5e1;
+      font-size: 14px; background: #fff; color: var(--text);
+    }
+    .field textarea { min-height: 70px; resize: vertical; }
+    .btn {
+      width: 100%; margin-top: 14px; padding: 12px; border: 0; border-radius: 13px;
+      background: var(--emerald); color: #fff; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .btn:active { background: var(--emerald-dark); }
+    .btn-logout {
+      background: rgba(255,255,255,0.2); color: #fff; border: 0;
+      padding: 6px 11px; border-radius: 10px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+
+    /* Kad Waktu Solat */
+    .prayer-card {
+      background: linear-gradient(135deg, var(--emerald-dark), var(--emerald));
+      color: #fff; border-radius: 24px; padding: 18px 16px;
+      box-shadow: 0 12px 28px rgba(5, 150, 105, 0.22);
+    }
+    .prayer-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; font-size: 13px; }
+    .prayer-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; text-align: center; }
+    .prayer-slot { padding: 10px 4px; border-radius: 14px; background: rgba(255,255,255,0.12); font-size: 11px; }
+    .prayer-slot strong { display: block; font-size: 13px; margin-top: 4px; }
+    .prayer-slot.active { background: #fff; color: var(--emerald-dark); box-shadow: 0 6px 14px rgba(0,0,0,0.12); }
+
+    /* Grid Menu 4x2 */
+    .menu-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 10px; margin: 20px 0 18px; }
+    .menu-item {
+      background: transparent; border: 0; padding: 0; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 7px;
+      color: var(--text); font-size: 12px; font-weight: 600;
+    }
+    .menu-icon {
+      width: 58px; height: 58px; border-radius: 18px; background: var(--card);
+      display: grid; place-items: center; font-size: 24px;
+      border: 1px solid rgba(5, 150, 105, 0.12);
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+      transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+    }
+    .menu-item.active .menu-icon {
+      background: var(--emerald-soft); border-color: var(--emerald); transform: translateY(-2px);
+    }
+    .menu-item:active .menu-icon { transform: scale(0.94); }
+
+    /* Panel & Rekod */
+    .section-title { font-size: 16px; font-weight: 700; margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; }
+    .panel {
+      background: var(--card); border-radius: var(--radius); padding: 16px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05); margin-bottom: 14px;
+    }
+    .record-row { padding: 10px 0; border-bottom: 1px solid #eef2f6; font-size: 13px; }
+    .record-row:last-child { border-bottom: 0; }
+    .badge {
+      display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px;
+      border-radius: 99px; background: var(--emerald-soft); color: var(--emerald-dark); margin-left: 6px;
+    }
+    .muted { color: var(--muted); font-size: 12px; }
+    .msg-ok { color: var(--emerald-dark); font-size: 13px; margin-top: 10px; font-weight: 600; }
+    .msg-err { color: #b91c1c; font-size: 13px; margin-top: 10px; }
+    .stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .stat-box { background: var(--emerald-soft); border-radius: 14px; padding: 12px; text-align: center; }
+    .stat-box strong { display: block; font-size: 20px; color: var(--emerald-dark); }
+
+    /* Gaya Ringkasan Kehadiran */
+    .att-filter-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .att-filter-bar select, .att-filter-bar input {
+      flex: 1 1 120px; padding: 9px 11px; border-radius: 999px;
+      border: 1px solid #cbd5e1; background: #fff; font-size: 12px; font-weight: 600;
+    }
+    .att-card {
+      background: var(--card); border-radius: 18px; padding: 14px;
+      border: 1px solid #e2e8f0; margin-bottom: 12px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
+    .att-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .att-name { font-size: 15px; font-weight: 700; color: var(--text); }
+    .att-actions { display: flex; gap: 6px; }
+    .att-icon-btn {
+      width: 32px; height: 32px; border-radius: 10px; border: 1px solid #e2e8f0;
+      background: #f8fafc; display: grid; place-items: center; font-size: 14px;
+      cursor: pointer; text-decoration: none; color: var(--text);
+    }
+    .att-pill {
+      display: inline-block; margin-top: 6px; padding: 3px 10px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; background: var(--emerald-soft); color: var(--emerald-dark);
+    }
+    .att-pill.warn { background: #fef3c7; color: #b45309; }
+    .att-counts {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+      margin-top: 12px; padding: 10px 6px; border-radius: 14px;
+      background: #f8fafc; border: 1px solid #eef2f6; text-align: center;
+    }
+    .att-counts span { display: block; font-size: 11px; font-weight: 600; }
+    .att-counts strong { display: block; font-size: 16px; margin-top: 2px; }
+    .c-hadir { color: #059669; }
+    .c-sakit { color: #d97706; }
+    .c-cuti { color: #0284c7; }
+    .c-tiada-keterangan { color: #dc2626; }
+    #login-view { margin: -16px -16px -40px; min-height: 100vh; background: #f6f4ec; color: #12352a; }
+#login-view, #login-view * { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+.lg-head {
+  position: relative;
+  overflow: hidden;
+  height: 300px;
+  background: linear-gradient(180deg, rgba(6, 95, 70, 0.45), rgba(4, 66, 48, 0.65)),
+              url("./madrasah-bg.jpg") center / cover no-repeat;
+  color: #fff;
+  border-radius: 0 0 36px 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 16px;
+  text-align: center;
+}
+.lg-logo {
+  width: 130px;
+  height: 130px;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.35));
+}
+.lg-head h1,
+.lg-head p {
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+}
+.lg-head h1 { margin: 8px 0 0; font-size: 30px; font-weight: 800; }
+.lg-head p { margin: 0; font-size: 14px; color: #d1eadf; }
+#login-form { padding: 32px 28px; }
+#login-form h2 { margin: 0; font-size: 20px; }
+#login-form .field { margin-top: 16px; }
+#login-form .field label { font-size: 14px; color: #12352a; margin-bottom: 8px; }
+#login-form .field input { height: 52px; padding: 0 16px; font-size: 16px; border-radius: 14px; border-color: #cfd8d2; }
+#login-form .btn { height: 54px; margin-top: 24px; font-size: 16px; border-radius: 14px; background: #065f46; }
+    /* Rekod Hafazan (Zamrud Moden) */
+.hf-wrap { display: flex; flex-direction: column; gap: 12px; }
+.hf-top-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.hf-field label {
+  display: block; font-size: 11px; font-weight: 700; color: var(--emerald-dark);
+  text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 5px;
+}
+.hf-field select, .hf-field input {
+  width: 100%; height: 42px; padding: 0 12px; border-radius: 12px;
+  border: 1px solid #cbd5e1; background: #f8fafc; font-size: 13px;
+  font-weight: 600; color: var(--text); outline: none;
+}
+.hf-field select:focus, .hf-field input:focus {
+  border-color: var(--emerald); background: #fff;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12);
+}
+.hf-prog-box {
+  background: var(--emerald-soft); border: 1px solid #a7f3d0;
+  border-radius: 14px; padding: 10px 12px;
+}
+.hf-prog-head {
+  display: flex; justify-content: space-between; font-size: 12px;
+  font-weight: 700; color: var(--emerald-dark); margin-bottom: 6px;
+}
+.hf-prog-bar { height: 7px; background: #d1fae5; border-radius: 99px; overflow: hidden; }
+.hf-prog-fill {
+  height: 100%; width: 0%; background: var(--emerald);
+  border-radius: 99px; transition: width 0.25s ease;
+}
+.hf-card {
+  background: #f8fafc; border: 1.5px solid #e2e8f0;
+  border-radius: 16px; padding: 12px; transition: all 0.2s ease;
+}
+.hf-card.done {
+  background: var(--emerald-soft); border-color: var(--emerald);
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.08);
+}
+.hf-card-head {
+  display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;
+}
+.hf-title-group { display: flex; align-items: center; gap: 8px; }
+.hf-icon {
+  width: 28px; height: 28px; border-radius: 9px; background: #fff;
+  display: grid; place-items: center; font-size: 14px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+.hf-card-title { font-size: 13.5px; font-weight: 700; color: var(--text); }
+.hf-card input[type="text"] {
+  width: 100%; padding: 9px 12px; border-radius: 10px;
+  border: 1px solid #cbd5e1; background: #fff; font-size: 13px; color: var(--text);
+}
+.hf-card input[type="text"]:focus { outline: none; border-color: var(--emerald); }
+.hf-switch {
+  display: inline-flex; align-items: center; gap: 6px;
+  cursor: pointer; user-select: none; font-size: 12px; font-weight: 700; color: var(--muted);
+}
+.hf-switch input { display: none; }
+.hf-slider {
+  width: 36px; height: 20px; background: #cbd5e1; border-radius: 99px;
+  position: relative; transition: background 0.2s;
+}
+.hf-slider::after {
+  content: ""; position: absolute; width: 16px; height: 16px;
+  border-radius: 50%; background: #fff; top: 2px; left: 2px;
+  transition: transform 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+.hf-switch input:checked + .hf-slider { background: var(--emerald); }
+.hf-switch input:checked + .hf-slider::after { transform: translateX(16px); }
+.hf-switch.active-txt { color: var(--emerald-dark); }
+.hf-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.hf-chip {
+  background: #f1f5f9; border: 1px solid #e2e8f0; color: #334155;
+  font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 99px; cursor: pointer;
+}
+.hf-btn-save {
+  width: 100%; height: 48px; border: 0; border-radius: 14px;
+  background: linear-gradient(135deg, var(--emerald-dark), var(--emerald));
+  color: #fff; font-size: 14.5px; font-weight: 700; cursor: pointer;
+  box-shadow: 0 8px 18px rgba(5, 150, 105, 0.25); margin-top: 4px;
+}
+    .jadual-page-wrap {
+  display: none;
+}
+.jadual-page-wrap.open {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background: #f3f6f5;
+  overflow-y: auto;
+  padding: 16px;
+}
+.jadual-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.jadual-back-btn {
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hari-strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+.hari-btn {
+  flex: 1 0 auto;
+  padding: 7px 10px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hari-btn.active { background: #14532d; border-color: #14532d; color: #ffffff; }
+.outing-wrap { display: none; margin: 10px 0; }
+.outing-wrap.show { display: block; }
+.outing-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.jadual-list { display: grid; gap: 7px; margin-top: 10px; }
+.jadual-pill-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 9px 13px;
+  border-radius: 14px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 0.9rem;
+}
+.jadual-pill-row.is-fa { background: #fef3c7; border-color: #f59e0b; color: #78350f; }
+.jadual-pill-row.is-outing { background: #ccfbf1; border-color: #14b8a6; color: #134e4a; }
+.jadual-masa {
+  flex: 0 0 auto;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #14532d;
+  font-weight: 700;
+  font-size: 0.78rem;
+}
+.jadual-pill-row.is-fa .jadual-masa { background: #fde68a; color: #92400e; }
+.jadual-pill-row.is-outing .jadual-masa { background: #99f6e4; color: #115e59; }
+
+  </style>
+</head>
+<body>
+  <main class="app">
+    <!-- SKRIN LOG MASUK -->
+<section id="login-view">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
+  <div class="lg-head">
+    <img class="lg-logo" src="./logo.png" alt="Logo madrasah">
+    <h1>PPTRU App</h1>
+    <p>Sistem Rekod Madrasah Tahfiz &amp; Fardu Ain</p>
+  </div>
+  <form id="login-form">
+    <h2>Assalamualaikum</h2>
+    <div class="field">
+      <label for="email">E-mel Guru</label>
+      <input id="email" type="email" required placeholder="nama@contoh.com" />
+    </div>
+    <div class="field">
+      <label for="password">Kata Laluan</label>
+      <input id="password" type="password" required placeholder="Masukkan kata laluan" />
+    </div>
+    <button class="btn" type="submit">Log Masuk</button>
+    <div class="msg-err" id="login-err"></div>
+  </form>
+</section>
+
+    <!-- MUKA DEPAN SELEPAS LOG MASUK -->
+    <section id="home-view" class="hidden">
+      <div class="prayer-card">
+        <div class="prayer-top">
+          <div>
+            <div style="opacity:0.9;">Waktu Solat · Kajang (SGR01)</div>
+            <strong id="user-badge">Guru</strong>
+          </div>
+          <button class="btn-logout" type="button" onclick="logoutGuru()">Keluar</button>
+        </div>
+        <div class="prayer-grid">
+          <div class="prayer-slot" id="slot-subuh">Subuh<strong id="t-subuh">--:--</strong></div>
+          <div class="prayer-slot" id="slot-zohor">Zohor<strong id="t-zohor">--:--</strong></div>
+          <div class="prayer-slot" id="slot-asar">Asar<strong id="t-asar">--:--</strong></div>
+          <div class="prayer-slot" id="slot-maghrib">Maghrib<strong id="t-maghrib">--:--</strong></div>
+          <div class="prayer-slot" id="slot-isyak">Isyak<strong id="t-isyak">--:--</strong></div>
+        </div>
+      </div>
+
+      <!-- MENU 4x2 -->
+      <div class="menu-grid" id="menu-grid">
+        <button class="menu-item active" type="button" data-tab="hafazan" onclick="openTab('hafazan')"><span class="menu-icon">📖</span>Hafazan</button>
+        <button class="menu-item" type="button" data-tab="fardu_ain" onclick="openTab('fardu_ain')"><span class="menu-icon">🕌</span>Fardu Ain</button>
+        <button class="menu-item" type="button" data-tab="pelajar" onclick="openTab('pelajar')"><span class="menu-icon">🧑‍🎓</span>Pelajar</button>
+        <button class="menu-item" type="button" data-tab="kehadiran" onclick="openTab('kehadiran')"><span class="menu-icon">📋</span>Kehadiran</button>
+        <button class="menu-item" type="button" data-tab="prestasi" onclick="openTab('prestasi')"><span class="menu-icon">🏅</span>Prestasi</button>
+        <button class="menu-item" type="button" data-tab="yuran" onclick="openTab('yuran')"><span class="menu-icon">💳</span>Yuran</button>
+        <button class="menu-item" type="button" data-tab="jadual" onclick="openTab('jadual')"><span class="menu-icon">🗓️</span>Jadual</button>
+        <button class="menu-item" type="button" data-tab="rekod" onclick="openTab('rekod')"><span class="menu-icon">🗂️</span>Rekod</button>
+      </div>
+
+      <!-- KANDUNGAN TAB -->
+      <h2 class="section-title" id="tab-title">Rekod Hafazan</h2>
+      <div class="panel" id="tab-form-panel"></div>
+
+      <h2 class="section-title">Senarai Terkini</h2>
+      <div class="panel" id="tab-list-panel">
+        <div class="muted">Memuatkan data...</div>
+      </div>
+    </section>
+  </main>
+<script>
+  window.onerror = (m, s, l) => alert("Ralat: " + m + " (baris " + l + ")");
+  window.addEventListener("unhandledrejection", (e) => alert("Ralat: " + (e.reason?.message || e.reason)));
+</script>
+  <script>
+    const SUPABASE_URL = "https://lyepsgemqplmnfxjfqyo.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_5vm_J_ka1UO7fhNc5B0GrA_1jqcwMWl";
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let currentUser = null;
+    let studentList = [];
+    let activeTab = "hafazan";
+
+    const loginView = document.getElementById("login-view");
+    const homeView = document.getElementById("home-view");
+    const userBadge = document.getElementById("user-badge");
+    const tabTitle = document.getElementById("tab-title");
+    const formPanel = document.getElementById("tab-form-panel");
+    const listPanel = document.getElementById("tab-list-panel");
+
+    function studentLabel(s) {
+      return s.full_name || s.name || s.nama || "Pelajar";
+    }
+
+    function showView(session) {
+      if (session?.user) {
+        currentUser = session.user;
+        loginView.classList.add("hidden");
+        homeView.classList.remove("hidden");
+        userBadge.textContent = session.user.email.split("@")[0];
+        loadPrayerTimes();
+        loadStudents().then(() => openTab(activeTab));
+      } else {
+        currentUser = null;
+        homeView.classList.add("hidden");
+        loginView.classList.remove("hidden");
+      }
+    }
+
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const msg = document.getElementById("login-err");
+  msg.textContent = "Sedang log masuk...";
+  try {
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) { msg.textContent = "Ralat: " + error.message; return; }
+    msg.textContent = "Berjaya, membuka...";
+    showView(data.session);
+  } catch (err) {
+    msg.textContent = "Ralat: " + err.message;
+  }
+});
+
+    async function logoutGuru() {
+      await sb.auth.signOut();
+    }
+
+    async function loadPrayerTimes() {
+      try {
+        const res = await fetch("https://api.waktusolat.app/v2/solat/SGR01");
+        if (!res.ok) throw new Error("Gagal capai API: " + res.status);
+        const data = await res.json();
+        const today = data?.prayers?.[new Date().getDate() - 1];
+        if (!today) throw new Error("Data hari ini tiada");
+
+        const fmt = (ts) => new Date(ts * 1000).toLocaleTimeString("ms-MY", {
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false
+        });
+
+        document.getElementById("t-subuh").textContent = fmt(today.fajr);
+        document.getElementById("t-zohor").textContent = fmt(today.dhuhr);
+        document.getElementById("t-asar").textContent = fmt(today.asr);
+        document.getElementById("t-maghrib").textContent = fmt(today.maghrib);
+        document.getElementById("t-isyak").textContent = fmt(today.isha);
+
+        const now = Math.floor(Date.now() / 1000);
+        const slots = [
+          ["slot-subuh", today.fajr],
+          ["slot-zohor", today.dhuhr],
+          ["slot-asar", today.asr],
+          ["slot-maghrib", today.maghrib],
+          ["slot-isyak", today.isha]
+        ];
+        slots.forEach(([id]) => document.getElementById(id).classList.remove("active"));
+        let current = "slot-subuh";
+        for (const [id, ts] of slots) { if (now >= ts) current = id; }
+        document.getElementById(current).classList.add("active");
+      } catch (err) {
+        console.error("Ralat waktu solat:", err);
+      }
+    }
+
+    function studentOptionsHTML() {
+      if (!studentList.length) return `<option value="">-- Tiada pelajar di bawah akaun ini --</option>`;
+      return studentList.map((s) => `<option value="${s.id}">${studentLabel(s)}</option>`).join("");
+    }
+
+    async function loadStudents() {
+      if (!currentUser) { studentList = []; return; }
+      const { data, error } = await sb
+        .from("students")
+        .select("*")
+        .eq("ustaz_id", currentUser.id)
+        .order("full_name", { ascending: true });
+      studentList = error || !data ? [] : data;
+    }
+
+    function setActiveMenu(tab) {
+      document.querySelectorAll(".menu-item").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tab === tab);
+      });
+    }
+
+    async function openTab(tab) {
+      activeTab = tab;
+      setActiveMenu(tab);
+      await loadStudents();
+
+      if (tab === "hafazan") {
+  tabTitle.textContent = "Rekod Hafazan";
+  listPanel.classList.remove("hidden");
+
+  const today = new Date().toISOString().slice(0, 10);
+  const studentOptionsHtml = studentOptionsHTML();
+
+  const cardItem = (id, chkId, icon, title, ph) => `
+    <div class="hf-card" id="card-${chkId}">
+      <div class="hf-card-head">
+        <div class="hf-title-group">
+          <span class="hf-icon">${icon}</span>
+          <span class="hf-card-title">${title}</span>
+        </div>
+        <label class="hf-switch" id="lbl-${chkId}">
+          <input id="${chkId}" type="checkbox" class="hf-chk" />
+          <span class="hf-slider"></span>
+          <span class="hf-st-txt">Belum</span>
+        </label>
+      </div>
+      <input id="${id}" type="text" placeholder="${ph}" />
+    </div>`;
+
+  formPanel.innerHTML = `
+    <form id="hafazan-form" class="hf-wrap">
+      <div class="hf-top-grid">
+        <div class="hf-field">
+          <label>Nama Pelajar</label>
+          <select id="hf-student" required>${studentOptionsHtml}</select>
+        </div>
+        <div class="hf-field">
+          <label>Tarikh</label>
+          <input id="hf-date" type="date" value="${today}" required />
+        </div>
+      </div>
+
+      <div class="hf-prog-box">
+        <div class="hf-prog-head">
+          <span>Kemajuan Sesi Hari Ini</span>
+          <span id="hf-prog-txt">0 / 4 Selesai</span>
+        </div>
+        <div class="hf-prog-bar"><div class="hf-prog-fill" id="hf-prog-fill"></div></div>
+      </div>
+
+      ${cardItem("hf-sabaq-baru", "hf-sabaq-baru-done", "📖", "Sabaq Baru", "Contoh: Al-Mulk ayat 1–15 / ms 562")}
+      ${cardItem("hf-lima", "hf-lima-done", "🔁", "5 Sabaq", "Contoh: 5 muka surat terakhir")}
+      ${cardItem("hf-para", "hf-para-done", "📚", "Para Sabaq", "Contoh: Juzuk 29 / Para 29")}
+      ${cardItem("hf-mukhtar", "hf-mukhtar-done", "🕰️", "Mukhtar (Bacaan Lama)", "Contoh: Juzuk 1–5 ulangan")}
+
+      <div class="hf-field" style="margin-top:4px;">
+        <label>Catatan (pilihan)</label>
+        <div class="hf-chips">
+          <button type="button" class="hf-chip" onclick="document.getElementById('hf-note').value='Lancar'">✨ Lancar</button>
+          <button type="button" class="hf-chip" onclick="document.getElementById('hf-note').value='Perlu ulang tajwid'">⚠️ Tajwid</button>
+          <button type="button" class="hf-chip" onclick="document.getElementById('hf-note').value='Ulang semula'">🔁 Ulang</button>
+        </div>
+        <input id="hf-note" type="text" placeholder="Contoh: Lancar / perlu ulang tajwid" />
+      </div>
+
+      <button class="hf-btn-save" type="submit">Simpan Rekod Hafazan</button>
+      <div id="hf-msg" class="muted" style="text-align:center;"></div>
+    </form>`;
+
+  const updateProgress = () => {
+    const chks = document.querySelectorAll(".hf-chk");
+    let done = 0;
+    chks.forEach((chk) => {
+      const card = document.getElementById("card-" + chk.id);
+      const lbl = document.getElementById("lbl-" + chk.id);
+      const txt = lbl.querySelector(".hf-st-txt");
+      if (chk.checked) {
+        done++;
+        card.classList.add("done");
+        lbl.classList.add("active-txt");
+        txt.textContent = "Selesai";
+      } else {
+        card.classList.remove("done");
+        lbl.classList.remove("active-txt");
+        txt.textContent = "Belum";
+      }
+    });
+    document.getElementById("hf-prog-txt").textContent = `${done} / 4 Selesai`;
+    document.getElementById("hf-prog-fill").style.width = `${(done / 4) * 100}%`;
+  };
+
+  document.querySelectorAll(".hf-chk").forEach((chk) => {
+    chk.addEventListener("change", updateProgress);
+  });
+
+  document.getElementById("hafazan-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const msgEl = document.getElementById("hf-msg");
+    const { data: { user } } = await sb.auth.getUser();
+    if (!user) {
+      msgEl.textContent = "Sila log masuk semula.";
+      return;
+    }
+
+    const payload = {
+      student_id: document.getElementById("hf-student").value,
+      ustaz_id: user.id,
+      log_date: document.getElementById("hf-date").value,
+      sabaq_baru: document.getElementById("hf-sabaq-baru").value.trim() || null,
+      sabaq_baru_done: document.getElementById("hf-sabaq-baru-done").checked,
+      lima_sabaq: document.getElementById("hf-lima").value.trim() || null,
+      lima_sabaq_done: document.getElementById("hf-lima-done").checked,
+      para_sabaq: document.getElementById("hf-para").value.trim() || null,
+      para_sabaq_done: document.getElementById("hf-para-done").checked,
+      mukhtar: document.getElementById("hf-mukhtar").value.trim() || null,
+      mukhtar_done: document.getElementById("hf-mukhtar-done").checked,
+      note: document.getElementById("hf-note").value.trim() || null,
+    };
+
+    const { error } = await sb.from("hafazan_logs").insert(payload);
+    if (error) {
+      msgEl.textContent = "Gagal simpan: " + error.message;
+      return;
+    }
+    msgEl.textContent = "Rekod hafazan disimpan!";
+    e.target.reset();
+    document.getElementById("hf-date").value = today;
+    updateProgress();
+    await loadHafazanLogs();
+  });
+
+  await loadHafazanLogs();
+      } else if (tab === "fardu_ain") {
+        tabTitle.textContent = "Rekod Fardu Ain";
+        formPanel.innerHTML = `
+          <form id="f-fa">
+            <div class="field"><label>Nama Pelajar</label><select id="fa-student" required>${studentOptionsHTML()}</select></div>
+            <div class="field"><label>Subjek / Topik</label>
+              <select id="fa-topic"><option>Solat &amp; Wuduk</option><option>Tajwid</option><option>Akidah</option><option>Feqah</option><option>Akhlak</option></select>
+            </div>
+            <div class="field"><label>Catatan / Tahap</label><textarea id="fa-note" required placeholder="Contoh: Lulus bacaan tahiyat akhir"></textarea></div>
+            <button class="btn" type="submit">Simpan Rekod Fardu Ain</button>
+            <div id="f-msg"></div>
+          </form>`;
+        document.getElementById("f-fa").onsubmit = saveFarduAin;
+        loadFarduAinLogs();
+      } else if (tab === "pelajar") {
+        tabTitle.textContent = "Tambah &amp; Senarai Pelajar";
+        formPanel.innerHTML = `
+          <form id="f-student">
+            <div class="field"><label>Nama Penuh Pelajar</label><input id="s-name" required placeholder="Contoh: Ahmad bin Ali" /></div>
+            <button class="btn" type="submit">+ Tambah Pelajar</button>
+            <div id="f-msg"></div>
+          </form>`;
+        document.getElementById("f-student").onsubmit = saveStudent;
+        renderStudents();
+      } else if (tab === "kehadiran") {
+        tabTitle.textContent = "Ringkasan Kehadiran";
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const monthStr = todayStr.slice(0, 7);
+
+        formPanel.innerHTML = `
+          <form id="f-att">
+            <div class="field"><label>Nama Pelajar</label><select id="a-student" required>${studentOptionsHTML()}</select></div>
+            <div class="field"><label>Tarikh</label><input id="a-date" type="date" value="${todayStr}" required /></div>
+            <div class="field"><label>Status</label>
+              <select id="a-status">
+                <option value="hadir">Hadir</option>
+                <option value="sakit">Sakit</option>
+                <option value="cuti">Cuti / Kebenaran</option>
+                <option value="tiada_keterangan">Tiada Keterangan</option>
+              </select>
+            </div>
+            <div class="field"><label>Catatan</label><input id="a-note" placeholder="Contoh: Demam / urusan keluarga" /></div>
+            <button class="btn" type="submit">Simpan Kehadiran</button>
+            <div id="f-msg"></div>
+          </form>`;
+
+        document.getElementById("f-att").onsubmit = async (e) => {
+          e.preventDefault();
+          const msg = document.getElementById("f-msg");
+          const student_id = document.getElementById("a-student").value;
+          const log_date = document.getElementById("a-date").value;
+          const status = document.getElementById("a-status").value;
+          const note = document.getElementById("a-note").value.trim();
+          if (!student_id) { msg.className = "msg-err"; msg.textContent = "Pilih pelajar dulu."; return; }
+
+          const { error } = await sb.from("attendance_logs").insert({
+            student_id, ustaz_id: currentUser.id, log_date, status, note
+          });
+          if (error) { msg.className = "msg-err"; msg.textContent = "Gagal simpan: " + error.message; return; }
+          msg.className = "msg-ok"; msg.textContent = "Kehadiran disimpan!";
+          renderAttendanceRecap(monthStr);
+        };
+
+        await renderAttendanceRecap(monthStr);
+      } else if (tab === "prestasi") {
+        tabTitle.textContent = "Ringkasan Prestasi";
+        const { count: hCount } = await sb.from("hafazan_logs").select("*", { count: "exact", head: true });
+        const { count: fCount } = await sb.from("fardu_ain_logs").select("*", { count: "exact", head: true });
+        formPanel.innerHTML = `
+          <div class="stat-row">
+            <div class="stat-box"><strong>${studentList.length}</strong><span class="muted">Pelajar Anda</span></div>
+            <div class="stat-box"><strong>${(hCount || 0) + (fCount || 0)}</strong><span class="muted">Jumlah Rekod</span></div>
+          </div>
+          <div class="muted">Hafazan: <strong>${hCount || 0}</strong> · Fardu Ain: <strong>${fCount || 0}</strong></div>`;
+        loadCombinedLogs();
+      } else if (tab === "yuran") {
+        tabTitle.textContent = "Rekod Yuran";
+        formPanel.innerHTML = `<div class="muted">Modul yuran belum disambung ke jadual Supabase.</div>`;
+        listPanel.innerHTML = `<div class="muted">Tiada rekod yuran.</div>`;
+      } else if (tab === "jadual") {
+    tabTitle.textContent = "Jadual Kelas & Fardu Ain";
+    formPanel.style.display = "none";
+    listPanel.style.display = "none";
+
+    let wrap = document.getElementById("jadual-page-wrap");
+    if (!wrap) {
+      wrap = document.createElement("div");
+      wrap.id = "jadual-page-wrap";
+      wrap.className = "jadual-page-wrap";
+      formPanel.parentNode.insertBefore(wrap, formPanel.nextSibling);
+    }
+
+    wrap.classList.add("open");
+    document.body.style.overflow = "hidden";
+    wrap.innerHTML = `
+      <div class="jadual-top-bar">
+        <strong>Jadual Harian Madrasah</strong>
+        <button type="button" class="jadual-back-btn" onclick="tutupHalamanJadual(true)">← Kembali</button>
+      </div>
+      <div class="hari-strip" id="hari-strip">
+        <button type="button" class="hari-btn" data-hari="isnin" onclick="pilihHariJadual('isnin')">Isn</button>
+        <button type="button" class="hari-btn" data-hari="selasa" onclick="pilihHariJadual('selasa')">Sel</button>
+        <button type="button" class="hari-btn" data-hari="rabu" onclick="pilihHariJadual('rabu')">Rab</button>
+        <button type="button" class="hari-btn" data-hari="khamis" onclick="pilihHariJadual('khamis')">Kha</button>
+        <button type="button" class="hari-btn" data-hari="jumaat" onclick="pilihHariJadual('jumaat')">Jum</button>
+        <button type="button" class="hari-btn" data-hari="sabtu" onclick="pilihHariJadual('sabtu')">Sab</button>
+        <button type="button" class="hari-btn" data-hari="ahad" onclick="pilihHariJadual('ahad')">Aha</button>
+      </div>
+      <div class="outing-wrap" id="outing-wrap">
+        <label class="outing-pill">
+          <input type="checkbox" id="outing-jadual" onchange="renderJadualTab()"> Outing
+        </label>
+      </div>
+      <div class="jadual-list" id="isi-jadual-harian"></div>
+    `;
+
+    const petaHari = ["ahad", "isnin", "selasa", "rabu", "khamis", "jumaat", "sabtu"];
+    pilihHariJadual(petaHari[new Date().getDay()]);
+  } else {
+    tutupHalamanJadual(false);
+    tabTitle.textContent = "Semua Rekod";
+    formPanel.innerHTML = `<div class="muted">Gabungan rekod terkini daripada log.</div>`;
+    loadCombinedLogs();
+  }
+    }
+const JADUAL_HARIAN_DATA = {
+  biasa: [
+    "04:30 Bangun, mandi, tahajud",
+    "05:30 Sabaq baru",
+    "Subuh-07:30 Solat & 5 sabaq",
+    "07:30-08:30 Sarapan & khidmat",
+    "08:30-11:30 Para sabaq & mukhtar",
+    "11:30-14:30 Rehat, makan & Zohor",
+    "14:30-16:00 Ulang pelajaran lama",
+    "16:00-16:45 Fardu Ain (45 minit)",
+    "Asar Taklim Fadilat Amal",
+    "18:45/19:00 Ayatul Hirzi (surau)",
+    "Maghrib-21:00 Kelas malam",
+    "21:00 Isya, Istighosah & mesyuarat",
+    "22:45 Taklim dorm & adab tidur",
+    "23:00 Tidur"
+  ],
+  sabtuBiasa: [
+    "05:30-11:30 Kelas & khidmat",
+    "11:30 Cuti hingga Ahad petang"
+  ],
+  sabtuOuting: [
+    "05:30-11:30 Kelas pagi",
+    "Lepas kelas-18:00 Outing",
+    "Malam-23:00 Rutin & tidur"
+  ],
+  ahadBiasa: [
+    "Pagi-07:30 Sabaq",
+    "Gotong-royong",
+    "Petang-23:00 Rutin & tidur"
+  ],
+  ahadOuting: [
+    "10:00-Sebelum Asar Outing",
+    "Asar di madrasah & rutin malam"
+  ]
+};
+
+let hariAktifJadual = "isnin";
+
+function tutupHalamanJadual(kembaliKeHafazan = false) {
+  const wrap = document.getElementById("jadual-page-wrap");
+  if (wrap) wrap.classList.remove("open");
+  document.body.style.overflow = "";
+  formPanel.style.display = "";
+  listPanel.style.display = "";
+  if (kembaliKeHafazan && typeof switchTab === "function") {
+    switchTab("hafazan");
+  }
+}
+
+function pilihHariJadual(hari) {
+  hariAktifJadual = hari;
+  document.querySelectorAll(".hari-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.hari === hari);
+  });
+  const outingWrap = document.getElementById("outing-wrap");
+  const isWeekend = hari === "sabtu" || hari === "ahad";
+  if (outingWrap) outingWrap.classList.toggle("show", isWeekend);
+  if (!isWeekend) {
+    const cb = document.getElementById("outing-jadual");
+    if (cb) cb.checked = false;
+  }
+  renderJadualTab();
+}
+
+function renderJadualTab() {
+  const outing = document.getElementById("outing-jadual")?.checked || false;
+  const el = document.getElementById("isi-jadual-harian");
+  if (!el) return;
+
+  let senarai = JADUAL_HARIAN_DATA.biasa;
+  if (hariAktifJadual === "sabtu") {
+    senarai = outing ? JADUAL_HARIAN_DATA.sabtuOuting : JADUAL_HARIAN_DATA.sabtuBiasa;
+  }
+  if (hariAktifJadual === "ahad") {
+    senarai = outing ? JADUAL_HARIAN_DATA.ahadOuting : JADUAL_HARIAN_DATA.ahadBiasa;
+  }
+
+  el.innerHTML = senarai.map((item) => {
+    const isFa = /fardu ain/i.test(item);
+    const isOuting = /outing/i.test(item);
+    const cls = isFa ? "jadual-pill-row is-fa" : isOuting ? "jadual-pill-row is-outing" : "jadual-pill-row";
+    const [masa, ...rest] = item.split(" ");
+    const tajuk = rest.join(" ") || item;
+    return `<div class="${cls}"><span class="jadual-masa">${masa}</span><span>${tajuk}</span></div>`;
+  }).join("");
+}
+
+    async function renderAttendanceRecap(monthStr) {
+      listPanel.innerHTML = `
+        <div class="att-filter-bar">
+          <input id="att-month" type="month" value="${monthStr}" />
+          <select id="att-filter">
+            <option value="all">Semua Pelajar</option>
+            <option value="perfect">Hadir Penuh</option>
+            <option value="alert">Ada Sakit / Cuti / Tiada Keterangan</option>
+          </select>
+        </div>
+        <div id="att-cards"><div class="muted">Mengira ringkasan...</div></div>`;
+
+      const monthEl = document.getElementById("att-month");
+      const filterEl = document.getElementById("att-filter");
+
+      async function draw() {
+        const m = monthEl.value;
+        const start = `${m}-01`;
+        const [y, mo] = m.split("-").map(Number);
+        const end = new Date(y, mo, 0).toISOString().slice(0, 10);
+
+        const { data, error } = await sb
+          .from("attendance_logs")
+          .select("student_id, status, log_date, note")
+          .gte("log_date", start)
+          .lte("log_date", end);
+
+        const cardsWrap = document.getElementById("att-cards");
+        if (error) { cardsWrap.innerHTML = `<div class="msg-err">Ralat: ${error.message}</div>`; return; }
+
+        const map = new Map();
+        studentList.forEach((s) => map.set(s.id, { hadir: 0, sakit: 0, cuti: 0, tiada_keterangan: 0, logs: [] }));
+        (data || []).forEach((r) => {
+          const item = map.get(r.student_id);
+          if (!item) return;
+          if (item[r.status] !== undefined) item[r.status] += 1;
+          item.logs.push(r);
+        });
+
+        const rows = studentList.filter((s) => {
+          const c = map.get(s.id);
+          const hasIssue = (c.sakit + c.cuti + c.tiada_keterangan) > 0;
+          if (filterEl.value === "perfect") return !hasIssue && c.hadir > 0;
+          if (filterEl.value === "alert") return hasIssue;
+          return true;
+        });
+
+        if (!rows.length) {
+          cardsWrap.innerHTML = `<div class="muted">Tiada rekod kehadiran untuk tapisan ini.</div>`;
+          return;
+        }
+
+        const labelStatus = { hadir: "Hadir", sakit: "Sakit", cuti: "Cuti / Kebenaran", tiada_keterangan: "Tiada Keterangan" };
+
+        cardsWrap.innerHTML = rows.map((s) => {
+          const c = map.get(s.id);
+          const hasIssue = (c.sakit + c.cuti + c.tiada_keterangan) > 0;
+          const badgeText = hasIssue ? "Perlu Semakan" : "Hadir Penuh";
+          const waText = encodeURIComponent(
+            `Ringkasan Kehadiran (${m}) - ${studentLabel(s)}: Hadir ${c.hadir}, Sakit ${c.sakit}, Cuti ${c.cuti}, Tiada Keterangan ${c.tiada_keterangan}`
+          );
+          const lastLog = c.logs[0] ? `${c.logs[0].log_date} (${labelStatus[c.logs[0].status] || c.logs[0].status})` : "Tiada catatan bulan ini";
+
+          return `
+            <div class="att-card">
+              <div class="att-head">
+                <div>
+                  <div class="att-name">${studentLabel(s)}</div>
+                  <span class="att-pill ${hasIssue ? "warn" : ""}">${badgeText}</span>
+                </div>
+                <div class="att-actions">
+                  <a class="att-icon-btn" href="https://wa.me/?text=${waText}" target="_blank" rel="noopener" title="Kongsi WhatsApp">💬</a>
+                  <button class="att-icon-btn" type="button" title="Catatan terkini" onclick="alert('${studentLabel(s)}: ${lastLog}')">☰</button>
+                </div>
+              </div>
+              <div class="att-counts">
+                <div><span class="c-hadir">● Hadir</span><strong class="c-hadir">${c.hadir}</strong></div>
+                <div><span class="c-sakit">+ Sakit</span><strong class="c-sakit">${c.sakit}</strong></div>
+                <div><span class="c-cuti">✉ Cuti</span><strong class="c-cuti">${c.cuti}</strong></div>
+                <div><span class="c-tiada-keterangan">⊗ Tiada Keterangan</span><strong class="c-tiada-keterangan">${c.tiada_keterangan}</strong></div>
+              </div>
+            </div>`;
+        }).join("");
+      }
+
+      monthEl.onchange = draw;
+      filterEl.onchange = draw;
+      await draw();
+    }
+
+    async function saveStudent(e) {
+      e.preventDefault();
+      const msg = document.getElementById("f-msg");
+      const full_name = document.getElementById("s-name").value.trim();
+      const { error } = await sb.from("students").insert({
+        full_name,
+        ustaz_id: currentUser.id
+      });
+      if (error) {
+        msg.className = "msg-err";
+        msg.textContent = "Gagal simpan: " + error.message;
+        return;
+      }
+      msg.className = "msg-ok";
+      msg.textContent = "Pelajar berjaya ditambah!";
+      e.target.reset();
+      await loadStudents();
+      renderStudents();
+    }
+
+    function renderStudents() {
+      if (!studentList.length) {
+        listPanel.innerHTML = `<div class="muted">Belum ada pelajar di bawah akaun ini.</div>`;
+        return;
+      }
+      listPanel.innerHTML = studentList.map((s) => `
+        <div class="record-row"><strong>${studentLabel(s)}</strong></div>
+      `).join("");
+    }
+
+    async function saveHafazan(e) {
+      e.preventDefault();
+      const msg = document.getElementById("f-msg");
+      const student_id = document.getElementById("h-student").value;
+      const surah = document.getElementById("h-surah").value.trim();
+      const status = document.getElementById("h-status").value;
+      const note = document.getElementById("h-note").value.trim();
+      if (!student_id) {
+        msg.className = "msg-err";
+        msg.textContent = "Sila pilih pelajar terlebih dahulu.";
+        return;
+      }
+      const { error } = await sb.from("hafazan_logs").insert({
+        student_id,
+        ustaz_id: currentUser.id,
+        surah,
+        status,
+        note
+      });
+      if (error) {
+        msg.className = "msg-err";
+        msg.textContent = "Gagal simpan: " + error.message;
+        return;
+      }
+      msg.className = "msg-ok";
+      msg.textContent = "Rekod hafazan disimpan!";
+      e.target.reset();
+      loadHafazanLogs();
+    }
+
+    async function loadHafazanLogs() {
+  listPanel.innerHTML = `<div class="muted">Memuatkan rekod hafazan...</div>`;
+  const { data, error } = await sb
+    .from("hafazan_logs")
+    .select("*, students(full_name)")
+    .order("log_date", { ascending: false, nullsFirst: false })
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (error) { listPanel.innerHTML = `<div class="msg-err">Ralat: ${error.message}</div>`; return; }
+  if (!data?.length) { listPanel.innerHTML = `<div class="muted">Belum ada rekod hafazan.</div>`; return; }
+
+  const esc = (t) => String(t ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const row = (label, value, done) => `
+    <div style="display:flex;gap:8px;padding:7px 0;border-top:1px solid #e5e7eb;font-size:13px;">
+      <span style="width:88px;color:#4b5563;">${label}</span>
+      <strong style="flex:1;">${esc(value) || "-"}</strong>
+      <strong style="color:${done ? "#065f46" : "#b91c1c"};">${done ? "✓ Selesai" : "✗ Belum"}</strong>
+    </div>`;
+
+  listPanel.innerHTML = data.map((r) => `
+    <div style="border:1px solid #d1d5db;border-radius:16px;padding:12px 14px;margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+        <strong>${esc(r.students?.full_name || "Pelajar")}</strong>
+        <span class="badge">${r.log_date ? r.log_date.split("-").reverse().join("/") : "-"}</span>
+      </div>
+      ${row("Sabaq Baru", r.sabaq_baru, r.sabaq_baru_done)}
+      ${row("5 Sabaq", r.lima_sabaq, r.lima_sabaq_done)}
+      ${row("Para Sabaq", r.para_sabaq, r.para_sabaq_done)}
+      ${row("Mukhtar", r.mukhtar, r.mukhtar_done)}
+      ${r.note ? `<div class="muted" style="margin-top:6px;">Catatan: ${esc(r.note)}</div>` : ""}
+    </div>`).join("");
+}
+
+    async function saveFarduAin(e) {
+      e.preventDefault();
+      const msg = document.getElementById("f-msg");
+      const student_id = document.getElementById("fa-student").value;
+      const topic = document.getElementById("fa-topic").value;
+      const note = document.getElementById("fa-note").value.trim();
+      if (!student_id) {
+        msg.className = "msg-err";
+        msg.textContent = "Sila pilih pelajar terlebih dahulu.";
+        return;
+      }
+      const { error } = await sb.from("fardu_ain_logs").insert({
+        student_id,
+        ustaz_id: currentUser.id,
+        topic,
+        note
+      });
+      if (error) {
+        msg.className = "msg-err";
+        msg.textContent = "Gagal simpan: " + error.message;
+        return;
+      }
+      msg.className = "msg-ok";
+      msg.textContent = "Rekod fardu ain disimpan!";
+      e.target.reset();
+      loadFarduAinLogs();
+    }
+
+    async function loadFarduAinLogs() {
+      listPanel.innerHTML = `<div class="muted">Memuatkan rekod fardu ain...</div>`;
+      const { data, error } = await sb
+        .from("fardu_ain_logs")
+        .select("*, students(full_name)")
+        .order("created_at", { ascending: false })
+        .limit(20);
+      if (error) {
+        listPanel.innerHTML = `<div class="msg-err">Ralat: ${error.message}</div>`;
+        return;
+      }
+      if (!data?.length) {
+        listPanel.innerHTML = `<div class="muted">Belum ada rekod fardu ain.</div>`;
+        paparJadualFA();
+        return;
+      }
+      listPanel.innerHTML = data.map((r) => `
+        <div class="record-row">
+          <strong>${r.students?.full_name || "Pelajar"}</strong>
+          <span class="badge">${r.topic || "Fardu Ain"}</span>
+          <div class="muted">${r.note || ""}</div>
+        </div>
+      `).join("");
+paparJadualFA();
+    }
+    function paparJadualFA() {
+      document.getElementById("jadualFarduAin")?.remove();
+      const root = document.createElement("div");
+      root.id = "jadualFarduAin";
+      root.innerHTML = `
+  <style>
+  #jadualFarduAin { --jfa-hijau: #14532d; margin: 16px 0; color: #12261c; }
+  #jadualFarduAin * { box-sizing: border-box; }
+  #jadualFarduAin .jfa-head { background: var(--jfa-hijau); color: #fff; border-radius: 20px; padding: 16px; margin-bottom: 14px; font-size: 14px; }
+  #jadualFarduAin h3 { margin: 0 0 6px; font-size: 20px; color: #fff; }
+  #jadualFarduAin .jfa-body { display: flex; gap: 12px; align-items: flex-start; }
+  #jadualFarduAin .jfa-days { width: 84px; flex: none; display: grid; gap: 8px; }
+  #jadualFarduAin .jfa-days button { width: 100%; height: 52px; margin: 0; padding: 0; border: 0; border-radius: 16px; background: #fff; color: #12261c; font: 700 14px/1 inherit; font-family: inherit; cursor: pointer; }
+  #jadualFarduAin .jfa-days button.aktif { background: var(--jfa-hijau); color: #fff; }
+  #jadualFarduAin .jfa-list { flex: 1; min-width: 0; display: grid; gap: 12px; }
+  #jadualFarduAin .jfa-card { background: #fff; border: 1px solid #dce3dd; color: #46554c; border-radius: 20px; padding: 16px; font-size: 14px; }
+  #jadualFarduAin .jfa-card.kini { background: #fef3c7; border-color: #fcd34d; color: #4a2e05; }
+  #jadualFarduAin .jfa-card h4 { margin: 6px 0; font-size: 20px; }
+  </style>
+  <div class="jfa-head"><h3>Jadual Kelas Fardu Ain</h3><span class="jfa-minggu"></span></div>
+  <div class="jfa-body">
+    <div class="jfa-days"></div>
+    <div class="jfa-list"></div>
+  </div>`;
+      listPanel.appendChild(root);
+
+  const JADUAL = {
+    Isnin: [
+      { nama: "Feqah", minggu: [1, 3], nota: "Semakan hukum ibadah harian" },
+      { nama: "Hadis Arbain", minggu: [2, 4], nota: "Hafalan & syarah matan ringkas" }
+    ],
+    Selasa: [{ nama: "Tauhid", nota: "Akidah asas & latih tubi sifat/rukun" }],
+    Rabu: [{ nama: "Tajwid", nota: "Makhraj, hukum bacaan & praktikal mushaf" }],
+    Khamis: [
+      { nama: "Bahasa Arab", minggu: [1, 3], nota: "Kosa kata / hiwar" },
+      { nama: "Jawi", minggu: [2, 4], nota: "Ejaan atau penulisan Jawi" }
+    ],
+    Jumaat: [
+      { nama: "Adab & Doa", minggu: [1, 3], nota: "Adab pelajar & bacaan doa harian" },
+      { nama: "Khat", minggu: [2, 4], nota: "Latihan khat" }
+    ]
+  };
+
+  function papar(hari) {
+    const mingguKe = Math.ceil(new Date().getDate() / 7);
+    const kini = k => !k.minggu || k.minggu.includes(mingguKe);
+    root.querySelector(".jfa-minggu").textContent = "Minggu ke-" + mingguKe + " bulan ini";
+
+    const days = root.querySelector(".jfa-days");
+    days.innerHTML = Object.keys(JADUAL).map(h =>
+      `<button type="button" data-hari="${h}" class="${h === hari ? "aktif" : ""}">${h}</button>`).join("");
+    days.querySelectorAll("button").forEach(b => b.onclick = () => papar(b.dataset.hari));
+
+    root.querySelector(".jfa-list").innerHTML = [...JADUAL[hari]]
+      .sort((a, b) => kini(b) - kini(a))
+      .map(k => {
+        const label = !k.minggu ? "Setiap minggu" : kini(k) ? "Minggu ini" : "Minggu " + k.minggu.join(" & ");
+        return `<div class="jfa-card${kini(k) ? " kini" : ""}"><b>${label} · 16:00–16:45</b><h4>${k.nama}</h4>${k.nota}</div>`;
+      }).join("");
+  }
+
+  // Buka ikut hari ini; hujung minggu papar Isnin
+  const hariIni = [null, "Isnin", "Selasa", "Rabu", "Khamis", "Jumaat"][new Date().getDay()];
+  papar(hariIni || "Isnin");
+    }
+
+    async function loadCombinedLogs() {
+      listPanel.innerHTML = `<div class="muted">Memuatkan semua rekod...</div>`;
+      const [hRes, fRes] = await Promise.all([
+        sb.from("hafazan_logs").select("*, students(full_name)").order("created_at", { ascending: false }).limit(10),
+        sb.from("fardu_ain_logs").select("*, students(full_name)").order("created_at", { ascending: false }).limit(10)
+      ]);
+      const items = [
+        ...(hRes.data || []).map((r) => ({
+          name: r.students?.full_name || "Pelajar",
+          tag: "Hafazan · " + (r.status || ""),
+          sub: r.surah || r.note || "",
+          ts: r.created_at || ""
+        })),
+        ...(fRes.data || []).map((r) => ({
+          name: r.students?.full_name || "Pelajar",
+          tag: "Fardu Ain · " + (r.topic || ""),
+          sub: r.note || "",
+          ts: r.created_at || ""
+        }))
+      ].sort((a, b) => (b.ts || "").localeCompare(a.ts || ""));
+
+      if (!items.length) {
+        listPanel.innerHTML = `<div class="muted">Belum ada rekod tersimpan.</div>`;
+        return;
+      }
+      listPanel.innerHTML = items.map((r) => `
+        <div class="record-row">
+          <strong>${r.name}</strong>
+          <span class="badge">${r.tag}</span>
+          <div class="muted">${r.sub}</div>
+        </div>
+      `).join("");
+    }
+
+    sb.auth.onAuthStateChange((_event, session) => showView(session));
+    sb.auth.getSession().then(({ data: { session } }) => showView(session));
+  </script>
+<!-- Pilihan juzuk, surah, ayat, muka & baris untuk Rekod Hafazan (mushaf Madinah 604 muka) -->
+<style>.pk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.pk label{display:grid;gap:3px;font-size:12px;font-weight:600;color:#475569;min-width:0}.pk label.full{grid-column:1/-1}.pk select{width:100%;height:42px;border-radius:12px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font:inherit;font-size:14px;padding:0 8px}</style>
+<script>
+(function(){
+const NAMES=["Al-Fatihah", "Al-Baqarah", "Ali 'Imran", "An-Nisa'", "Al-Ma'idah", "Al-An'am", "Al-A'raf", "Al-Anfal", "At-Taubah", "Yunus", "Hud", "Yusuf", "Ar-Ra'd", "Ibrahim", "Al-Hijr", "An-Nahl", "Al-Isra'", "Al-Kahfi", "Maryam", "Taha", "Al-Anbiya'", "Al-Hajj", "Al-Mu'minun", "An-Nur", "Al-Furqan", "Asy-Syu'ara'", "An-Naml", "Al-Qasas", "Al-'Ankabut", "Ar-Rum", "Luqman", "As-Sajdah", "Al-Ahzab", "Saba'", "Fatir", "Yasin", "As-Saffat", "Sad", "Az-Zumar", "Ghafir", "Fussilat", "Asy-Syura", "Az-Zukhruf", "Ad-Dukhan", "Al-Jathiyah", "Al-Ahqaf", "Muhammad", "Al-Fath", "Al-Hujurat", "Qaf", "Az-Zariyat", "At-Tur", "An-Najm", "Al-Qamar", "Ar-Rahman", "Al-Waqi'ah", "Al-Hadid", "Al-Mujadalah", "Al-Hasyr", "Al-Mumtahanah", "As-Saff", "Al-Jumu'ah", "Al-Munafiqun", "At-Taghabun", "At-Talaq", "At-Tahrim", "Al-Mulk", "Al-Qalam", "Al-Haqqah", "Al-Ma'arij", "Nuh", "Al-Jinn", "Al-Muzzammil", "Al-Muddaththir", "Al-Qiyamah", "Al-Insan", "Al-Mursalat", "An-Naba'", "An-Nazi'at", "'Abasa", "At-Takwir", "Al-Infitar", "Al-Mutaffifin", "Al-Insyiqaq", "Al-Buruj", "At-Tariq", "Al-A'la", "Al-Ghasyiyah", "Al-Fajr", "Al-Balad", "Asy-Syams", "Al-Lail", "Ad-Duha", "Asy-Syarh", "At-Tin", "Al-'Alaq", "Al-Qadr", "Al-Bayyinah", "Az-Zalzalah", "Al-'Adiyat", "Al-Qari'ah", "At-Takathur", "Al-'Asr", "Al-Humazah", "Al-Fil", "Quraisy", "Al-Ma'un", "Al-Kauthar", "Al-Kafirun", "An-Nasr", "Al-Masad", "Al-Ikhlas", "Al-Falaq", "An-Nas"];
+const COUNTS=[7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
+const JS=[[1,1],[2,142],[2,253],[3,93],[4,24],[4,148],[5,82],[6,111],[7,88],[8,41],[9,93],[11,6],[12,53],[15,1],[17,1],[18,75],[21,1],[23,1],[25,21],[27,56],[29,46],[33,31],[36,28],[39,32],[41,47],[46,1],[51,31],[58,1],[67,1],[78,1],[115,1]];
+const JP=[1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,342,362,382,402,422,442,462,482,502,522,542,562,582,605];
+const nums=(a,b)=>Array.from({length:Math.max(0,b-a+1)},(_,i)=>a+i);
+function fill(s,list,first){const v=s.value;s.replaceChildren(new Option(first,''),...list.map(x=>Array.isArray(x)?new Option(x[1],x[0]):new Option(x,x)));s.value=v}
+function enhance(input){
+  input.dataset.pk='1';input.style.display='none';
+  const box=document.createElement('div');box.className='pk';const f={};
+  [['juz','Juzuk','full'],['surah','Surah','full'],['dari','Ayat dari'],['hingga','Ayat hingga'],['muka','Muka surat'],['baris','Baris']].forEach(([k,t,c])=>{
+    const l=document.createElement('label');l.textContent=t;if(c)l.className=c;f[k]=document.createElement('select');l.append(f[k]);box.append(l)});
+  input.after(box);
+  function scope(){
+    const j=+f.juz.value,a=j?JS[j-1]:[1,1],z=j?JS[j]:[115,1],last=z[1]>1?z[0]:z[0]-1;
+    fill(f.surah,nums(a[0],last).map(n=>[n,n+'. '+NAMES[n-1]]),'Pilih surah');
+    const q=+f.surah.value,ay=q?nums(q===a[0]?a[1]:1,q===z[0]?z[1]-1:COUNTS[q-1]):[];
+    fill(f.dari,ay,'-');fill(f.hingga,ay,'-');fill(f.muka,j?nums(JP[j-1],JP[j]-1):nums(1,604),'-');
+  }
+  fill(f.juz,nums(1,30),'Pilih juzuk');fill(f.baris,nums(1,15),'-');scope();
+  box.addEventListener('change',e=>{
+    if(e.target===f.juz)['surah','dari','hingga','muka'].forEach(k=>f[k].value='');
+    if(e.target===f.surah)f.dari.value=f.hingga.value='';
+    scope();
+    const ayat=f.dari.value?'ayat '+f.dari.value+(f.hingga.value?'-'+f.hingga.value:''):f.hingga.value?'hingga ayat '+f.hingga.value:'';
+    input.value=[f.juz.value&&'Juz '+f.juz.value,f.surah.value&&NAMES[f.surah.value-1],ayat,f.muka.value&&'ms '+f.muka.value,f.baris.value&&'baris '+f.baris.value].filter(Boolean).join(' · ');
+  });
+  input.form&&input.form.addEventListener('reset',()=>setTimeout(()=>{box.querySelectorAll('select').forEach(s=>s.value='');scope()}));
+}
+const run=()=>['hf-sabaq-baru','hf-lima','hf-para','hf-mukhtar'].forEach(id=>{const i=document.getElementById(id);if(i&&!i.dataset.pk)enhance(i)});
+new MutationObserver(run).observe(document.body,{childList:true,subtree:true});run();
+})();
+</script>
+<!-- Laporan hafazan & PDF -->
+<style>.lp{background:#fff;border-radius:22px;padding:16px;margin-top:14px;display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}.lp h3{margin:0;font-size:17px}.lp-tabs{display:flex;gap:6px}.lp button{flex:1;height:42px;border:0;border-radius:12px;background:#ecfdf5;color:#047857;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}.lp button[aria-pressed=true],.lp .lp-pdf{background:#047857;color:#fff}.lp-scroll{overflow-x:auto}.lp table{border-collapse:collapse;width:100%;min-width:600px;font-size:12px}.lp th,.lp td{border:1px solid #e2e8f0;padding:6px;text-align:left;vertical-align:top}.lp th{background:#ecfdf5;color:#047857}.lp svg{width:100%;height:auto}</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script>
+(function(){
+const COLS=[['sabaq_baru','Sabaq Baru'],['lima_sabaq','5 Sabaq'],['para_sabaq','Para Sabaq'],['mukhtar','Mukhtar']];
+let range=7;
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dmy=s=>s.split('-').reverse().join('/');
+const el=(t,x)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;return e};
+function enhance(form){
+  form.dataset.lp='1';
+  const who=form.querySelector('#hf-student'),date=form.querySelector('#hf-date');
+  const box=el('div');box.className='lp';
+  const tabs=el('div');tabs.className='lp-tabs';
+  const sum=el('div'),chart=el('div'),scroll=el('div'),table=el('table'),pdf=el('button','Muat turun PDF');
+  scroll.className='lp-scroll';scroll.append(table);pdf.type='button';pdf.className='lp-pdf';pdf.disabled=true;
+  box.append(el('h3','Laporan Pelajar'),tabs,sum,chart,scroll,pdf);form.after(box);
+  let student=who.value,name='',start='',end='',body=[],turn=0;
+  async function load(){
+    const mine=++turn;pdf.disabled=true;table.replaceChildren();chart.replaceChildren();body=[];
+    if(!student){sum.textContent='Pilih pelajar untuk lihat laporan.';return}
+    name=([...who.options].find(o=>o.value===student)||{}).text||'';
+    const e=new Date((date.value||iso(new Date()))+'T12:00'),s=new Date(e);s.setDate(e.getDate()-range+1);start=iso(s);end=iso(e);
+    sum.textContent='Memuatkan…';
+    const {data,error}=await sb.from('hafazan_logs').select('*').eq('student_id',student).gte('log_date',start).lte('log_date',end).order('log_date');
+    if(mine!==turn)return;
+    if(error){sum.textContent='Laporan gagal dimuatkan: '+error.message;return}
+    const done={};
+    data.forEach(r=>{const set=done[r.log_date]=done[r.log_date]||new Set();COLS.forEach(([k])=>{if(r[k+'_done'])set.add(k)})});
+    body=data.map(r=>[dmy(r.log_date),...COLS.map(([k])=>(r[k]||'-')+(r[k+'_done']?' (Selesai)':'')),r.note||'']);
+    const total=Object.values(done).reduce((n,x)=>n+x.size,0);
+    sum.textContent=name+': '+Object.keys(done).length+' hari direkod, '+total+' bahagian selesai';
+    const w=320/range;let svg='<svg viewBox="0 0 340 125" role="img" aria-label="Carta bahagian selesai setiap hari">';
+    for(let n=0;n<=4;n++)svg+='<text x="4" y="'+(104-n*24)+'" font-size="9" fill="#64748b">'+n+'</text><path d="M16 '+(101-n*24)+'H340" stroke="#e2e8f0"/>';
+    for(let i=0;i<range;i++){const d=new Date(s);d.setDate(s.getDate()+i);const key=iso(d),h=(done[key]?done[key].size:0)*24,x=18+i*w;
+      svg+='<rect x="'+(x+w*.15)+'" y="'+(101-h)+'" width="'+(w*.7)+'" height="'+h+'" rx="2" fill="#059669"/>';
+      if(range<8||i%5===4)svg+='<text x="'+(x+w/2)+'" y="116" font-size="9" text-anchor="middle" fill="#64748b">'+key.slice(8)+'/'+key.slice(5,7)+'</text>'}
+    chart.innerHTML=svg+'</svg>';
+    [['Tarikh',...COLS.map(c=>c[1]),'Catatan'],...(body.length?body:[['Belum ada rekod']])].forEach((row,i)=>{const tr=table.insertRow();row.forEach(v=>tr.append(el(i?'td':'th',v)))});
+    pdf.disabled=!body.length;
+  }
+  [[1,'1 hari'],[2,'2 hari'],[7,'Seminggu'],[30,'Sebulan']].forEach(([n,t])=>{const b=el('button',t);b.type='button';b.setAttribute('aria-pressed',n===range);
+    b.onclick=()=>{range=n;[...tabs.children].forEach(c=>c.setAttribute('aria-pressed',c===b));load()};tabs.append(b)});
+  pdf.onclick=()=>{
+    if(!window.jspdf){sum.textContent='PDF belum sedia. Semak internet dan muat semula.';return}
+    const doc=new window.jspdf.jsPDF({orientation:'landscape'});
+    doc.text('PPTRU - Rekod Hafazan: '+name,14,15);doc.setFontSize(10);doc.text(dmy(start)+' hingga '+dmy(end),14,22);
+    doc.autoTable({startY:27,head:[['Tarikh',...COLS.map(c=>c[1]),'Catatan']],body:body.map(r=>r.map(v=>v.replace(/ · /g,', ').replace(/[^\x20-\xFF\n]/g,''))),styles:{fontSize:8},headStyles:{fillColor:[4,120,87]}});
+    doc.save('hafazan-'+name.replace(/[^a-z0-9]+/gi,'-')+'-'+end+'.pdf');
+  };
+  who.addEventListener('change',()=>{student=who.value;load()});
+  date.addEventListener('change',load);
+  form.addEventListener('reset',()=>setTimeout(()=>{if([...who.options].some(o=>o.value===student))who.value=student;load()}));
+  load();
+}
+const run=()=>{const f=document.getElementById('hafazan-form');if(f&&!f.dataset.lp)enhance(f)};
+new MutationObserver(run).observe(document.body,{childList:true,subtree:true});run();
+})();
+</script>
+</body>
+</html>
