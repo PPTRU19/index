@@ -810,12 +810,12 @@ const JADUAL_HARIAN_DATA = {
     "Subuh-07:30 Solat & 5 sabaq",
     "07:30-08:30 Sarapan & khidmat",
     "08:30-11:30 Para sabaq & mukhtar",
-    "11:30-14:30 Rehat, makan & Zohor",
+    "11:30-14:30 Rehat, makan & Solat",
     "14:30-16:00 Ulang pelajaran lama",
     "16:00-16:45 Fardu Ain (45 minit)",
-    "Asar Taklim Fadilat Amal",
-    "18:45/19:00 Ayatul Hirzi (surau)",
-    "Maghrib-21:00 Kelas malam",
+    "Asar Solat, Taklim Fadilat Amal",
+    "18:45/19:00 Baca Ayatul Hirzi (surau)",
+    "Maghrib-21:00 Solat, Kelas malam",
     "21:00 Isya, Istighosah & mesyuarat",
     "22:45 Taklim dorm & adab tidur",
     "23:00 Tidur"
@@ -2230,8 +2230,8 @@ function buatPdfGuru(data,start,end){
       didParseCell:d=>{if(d.section==='body'&&d.column.index>=1)d.cell.styles.halign='center'}});
     y=doc.lastAutoTable.finalY+7;
   };
-  jadual('SESI PAGI  (8:00–9:00 PAGI)',headSlot,data.map(r=>[bersih(r.nama),r.p,r.pIzin,r.pSakit,r.pTk,r.pAbsent]),wSlot);
-  jadual('SESI PETANG  (2:30–3:00 PETANG)',headSlot,data.map(r=>[bersih(r.nama),r.t,r.tIzin,r.tSakit,r.tTk,r.tAbsent]),wSlot);
+  jadual('PAGI  (8:30–11:30 PAGI)',headSlot,data.map(r=>[bersih(r.nama),r.p,r.pIzin,r.pSakit,r.pTk,r.pAbsent]),wSlot);
+  jadual('PETANG  (2:30–4:45 PETANG)',headSlot,data.map(r=>[bersih(r.nama),r.t,r.tIzin,r.tSakit,r.tTk,r.tAbsent]),wSlot);
   jadual('RINGKASAN HARI AKTIF',[['Nama Pengajar','Hari Aktif','% Hadir']],data.map(r=>[bersih(r.nama),r.aktifDays,r.per+'%']),{0:{cellWidth:120},1:{cellWidth:26,halign:'center'},2:{cellWidth:26,halign:'center'}});
   if(y>215){doc.addPage();y=22}
   const nota=doc.setFont('helvetica','normal').setFontSize(8.5).splitTextToSize('Pagi = Hadirin 8:00–9:00 pagi; Petang = Hadirin 2:30–3:00 petang. Setiap sesi mengira Hadir, Izin/Cuti, Sakit, Tiada Keterangan dan Tidak Hadir (slot ditutup tanpa rekod). Hari Aktif = bilangan hari ada sekurang-kurangnya satu kehadiran.',R-L);
