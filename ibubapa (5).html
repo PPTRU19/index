@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Portal Waris Madrasah</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@0.468.0"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        emerald: {
+                            850: '#064e3b',
+                            950: '#022c22',
+                        }
+                    },
+                    boxShadow: {
+                        'soft': '0 10px 30px -10px rgba(6, 78, 59, 0.12)',
+                        'card': '0 4px 20px -2px rgba(15, 23, 42, 0.05)',
+                        'nav': '0 -4px 20px rgba(15, 23, 42, 0.06)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #e2e8f0 0%, #f1f5f9 50%, #e0f2fe 100%);
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Subtle Islamic Geometric Pattern Overlay */
+        .islamic-pattern {
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.07'%3E%3Cpath d='M30 0l8.787 21.213L60 30l-21.213 8.787L30 60l-8.787-21.213L0 30l21.213-8.787L30 0zm0 8.5L23.5 23.5 8.5 30l15 6.5L30 51.5l6.5-15 15-6.5-15-6.5L30 8.5z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        }
+        /* Hide scrollbar inside app frame for native look */
+        .app-scroll::-webkit-scrollbar {
+            width: 0px;
+            height: 0px;
+        }
+        .app-scroll {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Tab Panel Animation */
+        .tab-panel {
+            display: none;
+            animation: fadeInUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .tab-panel.active {
+            display: block;
+        }
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        /* Desktop Phone Frame */
+        @media (min-width: 640px) {
+            .phone-frame {
+                height: 844px;
+                max-height: 92vh;
+                border-radius: 2.75rem;
+                border: 8px solid #0f172a;
+                box-shadow: 0 25px 60px -15px rgba(2, 44, 34, 0.35), 0 0 0 1px rgba(255,255,255,0.4) inset;
+            }
+        }
+        /* Print Styles for Eksport / Cetak Ringkasan PDF */
+        @media print {
+            body {
+                background: #ffffff !important;
+                display: block !important;
+                padding: 0 !important;
+            }
+            .phone-frame {
+                width: 100% !important;
+                height: auto !important;
+                max-height: none !important;
+                border: none !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+                overflow: visible !important;
+            }
+            header, nav, .no-print, #logoutModal, #toast {
+                display: none !important;
+            }
+            #mainScroll {
+                overflow: visible !important;
+                padding: 0 !important;
+            }
+            .tab-panel {
+                display: block !important;
+                page-break-inside: avoid;
+                margin-bottom: 1.5rem;
+            }
+            .print-only-header {
+                display: block !important;
+            }
+        }
+        .print-only-header {
+            display: none;
+        }
+    </style>
+<style>#masuk { position:absolute; inset:0; z-index:40; overflow-y:auto; background: #f6f4ec; color: #12352a; }#masuk, #masuk * { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }.lg-head {
+  position: relative;
+  overflow: hidden;
+  height: 300px;
+  background: linear-gradient(180deg, rgba(6, 95, 70, 0.45), rgba(4, 66, 48, 0.65)),
+              url("./madrasah-bg.jpg") center / cover no-repeat;
+  color: #fff;
+  border-radius: 0 0 36px 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 16px;
+  text-align: center;
+}.lg-logo {
+  width: 130px;
+  height: 130px;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.35));
+}.lg-head h1,
+.lg-head p {
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+}.lg-head h1 { margin: 8px 0 0; font-size: 30px; font-weight: 800; }.lg-head p { margin: 0; font-size: 14px; color: #d1eadf; }#masuk-form { padding: 32px 28px; }#masuk-form h2 { margin: 0; font-size: 20px; }#masuk-form .field { margin-top: 16px; }#masuk-form .field label { font-size: 14px; color: #12352a; margin-bottom: 8px; }#masuk-form .field input { height: 52px; padding: 0 16px; font-size: 16px; border-radius: 14px; border-color: #cfd8d2; }#masuk-form .btn { height: 54px; margin-top: 24px; font-size: 16px; border-radius: 14px; background: #065f46; }#gl-mata{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:44px;height:44px;margin:0;padding:0;border:0;background:transparent;color:#5b6b63;cursor:pointer}#gl-mata[aria-pressed=true]{color:#059669}#masuk .gl-ingat{display:flex;align-items:center;gap:10px;margin:2px 0 14px;font-size:14px;font-weight:600}#masuk .gl-ingat input{width:20px;height:20px;margin:0;accent-color:#066044}#masuk{max-width:440px;margin-left:auto;margin-right:auto}#masuk,#masuk *{font-family:'Plus Jakarta Sans',system-ui,sans-serif}#masuk-form .field input{width:100%;border:1px solid #cfd8d2;background:#fff}#masuk-form .btn{display:block;width:100%;border:0;color:#fff;font-weight:700}</style>
+</head>
+<body class="min-h-screen flex items-center justify-center sm:p-4 text-slate-800">
+
+    <!-- Mobile App Container -->
+    <div class="phone-frame relative w-full sm:w-[412px] h-screen bg-[#f6f8f7] overflow-hidden flex flex-col">
+        
+        <!-- Print Header (Hanya muncul semasa cetak/PDF) -->
+        <div class="print-only-header p-6 border-b-2 border-emerald-800 mb-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-xl font-extrabold text-emerald-900">Laporan Bulanan Waris Madrasah</h1>
+                    <p class="text-sm text-slate-600 mt-1">Pelajar: <strong><span data-k="nama"></span></strong></p>
+                </div>
+                <div class="text-right text-xs text-slate-500">
+                    <p>Tarikh Cetakan: <span id="printDate"></span></p>
+                    <p class="font-semibold text-emerald-700 mt-0.5">Rekod Kesalahan: <span data-k="kes"></span> (<span data-k="status"></span>)</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Top Status Bar Spacer / Brand Header -->
+        <header class="relative bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-700 text-white px-5 pt-5 pb-6 shrink-0 islamic-pattern overflow-hidden">
+            <!-- Decorative Glow -->
+            <div class="absolute -top-10 -right-10 w-36 h-36 bg-amber-400/20 rounded-full blur-2xl pointer-events-none"></div>
+            <div class="absolute bottom-0 left-0 right-0 h-5 bg-[#f6f8f7] rounded-t-[1.75rem]"></div>
+            
+            <div class="relative z-10 flex items-center justify-between mb-3">
+                <div>
+                    <p class="text-emerald-200 text-xs font-medium tracking-wide uppercase flex items-center gap-1.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block"></span>
+                        Portal Waris Madrasah
+                    </p>
+                    <h1 class="text-lg font-bold tracking-tight mt-0.5 flex items-center gap-1.5">
+                        Assalamualaikum, Waris <span class="inline-block animate-bounce" style="animation-duration: 2.5s;">👋</span>
+                    </h1>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="printReport()" title="Eksport / Cetak PDF" class="w-9 h-9 rounded-xl bg-amber-400/25 hover:bg-amber-400/40 backdrop-blur-md border border-amber-300/30 flex items-center justify-center transition active:scale-95">
+                        <i data-lucide="printer" class="w-4 h-4 text-amber-200"></i>
+                    </button>
+                    <button onclick="openLogoutModal()" title="Keluar" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/20 flex items-center justify-center transition active:scale-95">
+                        <i data-lucide="log-out" class="w-4 h-4 text-white"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Subtle Motivational Badge -->
+            <div class="relative z-10 inline-flex items-center gap-1.5 bg-amber-400/20 border border-amber-300/35 text-amber-100 text-[11px] font-semibold px-3 py-1 rounded-full backdrop-blur-sm">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-300"></i>
+                <span data-k="lencana"></span>
+            </div>
+        </header>
+
+        <!-- Main Scrollable Content Area -->
+        <main id="mainScroll" class="app-scroll flex-1 overflow-y-auto px-4 pb-24 -mt-1 space-y-4">
+
+            <!-- ================= TAB 1: RINGKASAN ================= -->
+            <section id="tab-ringkasan" class="tab-panel active space-y-4">
+                
+                <!-- Hero Profile Card -->
+                <div class="bg-gradient-to-br from-emerald-800 via-emerald-700 to-teal-600 rounded-2xl p-4 text-white shadow-soft relative overflow-hidden">
+                    <div class="absolute right-0 top-0 w-28 h-28 bg-white/10 rounded-full -translate-y-1/2 translate-x-1/3"></div>
+                    <div class="flex items-center gap-3.5 relative z-10">
+                        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-300 to-amber-500 text-emerald-950 font-extrabold text-xl flex items-center justify-center shadow-md border-2 border-white/40 shrink-0">
+                            <span data-k="inisial"></span>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="inline-flex items-center gap-1 bg-white/15 px-2 py-0.5 rounded-full text-[10px] font-semibold text-emerald-50 mb-1">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span>
+                                <span data-k="info"></span>
+                            </div>
+                            <h2 class="text-base font-bold leading-snug truncate"><span data-k="nama"></span></h2>
+                        </div>
+                    </div>
+
+                    <!-- Quick KPI Pills -->
+                    <div class="grid grid-cols-3 gap-2 mt-4 relative z-10">
+                        <div class="bg-white/15 backdrop-blur-sm border border-white/15 rounded-xl p-2 text-center">
+                            <p class="text-[10px] text-emerald-100 font-medium">Hafazan</p>
+                            <p class="text-base font-extrabold text-white"><span data-k="jumlah"></span> <span class="text-[10px] font-semibold text-emerald-200">rekod</span></p>
+                        </div>
+                        <div class="bg-white/15 backdrop-blur-sm border border-white/15 rounded-xl p-2 text-center">
+                            <p class="text-[10px] text-emerald-100 font-medium">Kesalahan</p>
+                            <p class="text-base font-extrabold text-amber-300"><span data-k="kes"></span></p>
+                        </div>
+                        <div class="bg-white/15 backdrop-blur-sm border border-white/15 rounded-xl p-2 text-center">
+                            <p class="text-[10px] text-emerald-100 font-medium">Status</p>
+                            <p class="text-xs font-extrabold text-emerald-200 mt-1"><span data-k="status"></span></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Interactive Donut Chart Card: Kehadiran -->
+                <div class="bg-white rounded-2xl p-4 shadow-card border border-slate-100">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2">
+                            <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                                <i data-lucide="pie-chart" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-800">Ringkasan Kehadiran</h3>
+                                <p class="text-[11px] text-slate-500"><span data-k="n"></span> Rekod Terkini</p>
+                            </div>
+                        </div>
+                        <button onclick="switchTab('kehadiran')" class="text-[11px] font-semibold text-emerald-700 hover:underline flex items-center gap-0.5">
+                            Lihat Semua <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-4">
+                        <div class="relative w-32 h-32 shrink-0">
+                            <canvas id="summaryAttendanceChart"></canvas>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                                <span class="text-xl font-extrabold text-slate-800"><span data-k="n"></span></span>
+                                <span class="text-[10px] font-medium text-slate-400">Rekod</span>
+                            </div>
+                        </div>
+                        <div class="flex-1 space-y-2 text-xs">
+                            <div class="flex items-center justify-between">
+                                <span class="flex items-center gap-2 text-slate-600 font-medium">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Hadir
+                                </span>
+                                <span class="font-bold text-slate-800"><span data-k="hadir"></span> <span class="text-[10px] text-slate-400 font-normal">(<span data-k="phadir"></span>%)</span></span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="flex items-center gap-2 text-slate-600 font-medium">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Sakit
+                                </span>
+                                <span class="font-bold text-slate-800"><span data-k="sakit"></span> <span class="text-[10px] text-slate-400 font-normal">(<span data-k="psakit"></span>%)</span></span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="flex items-center gap-2 text-slate-600 font-medium">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span> Cuti
+                                </span>
+                                <span class="font-bold text-slate-800"><span data-k="cuti"></span> <span class="text-[10px] text-slate-400 font-normal">(<span data-k="pcuti"></span>%)</span></span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="flex items-center gap-2 text-slate-600 font-medium">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Tiada Ket.
+                                </span>
+                                <span class="font-bold text-slate-800"><span data-k="tiada"></span> <span class="text-[10px] text-slate-400 font-normal">(<span data-k="ptiada"></span>%)</span></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hafazan Terkini Card -->
+                <div class="bg-white rounded-2xl p-4 shadow-card border border-slate-100">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2">
+                            <div class="w-8 h-8 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center">
+                                <i data-lucide="book-open-check" class="w-4 h-4"></i>
+                            </div>
+                            <h3 class="text-sm font-bold text-slate-800">Hafazan Terkini</h3>
+                        </div>
+                        <span class="inline-flex items-center gap-1 bg-emerald-100 text-emerald-800 text-[11px] font-bold px-2.5 py-1 rounded-full">
+                            <i data-lucide="check-circle-2" class="w-3 h-3"></i> <span data-k="akhirSt"></span>
+                        </span>
+                    </div>
+                    <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+                        <div class="flex items-center justify-between text-xs mb-1">
+                            <span class="font-semibold text-teal-800"><span data-k="akhir"></span></span>
+                            <span class="text-slate-400 text-[11px]"><span data-k="akhirTkh"></span></span>
+                        </div>
+                        <div class="w-full bg-slate-200 rounded-full h-1.5 mt-2 overflow-hidden">
+                            <div class="bg-gradient-to-r from-emerald-500 to-teal-400 h-1.5 rounded-full" data-w="akhirW"></div>
+                        </div>
+                        <p class="text-[11px] text-slate-500 mt-1.5"><span data-k="akhirNota"></span></p>
+                    </div>
+                </div>
+
+                <!-- 1. Kad Ucapan & Lencana Pencapaian Hafazan (Kongsi WhatsApp) -->
+                <div class="bg-gradient-to-br from-amber-50 via-white to-emerald-50 rounded-2xl p-4 border border-amber-200/80 shadow-card">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2">
+                            <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
+                                <i data-lucide="trophy" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-800">Lencana Pencapaian</h3>
+                                <p class="text-[11px] text-slate-500">Kongsikan semangat ke WhatsApp keluarga</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 mb-3">
+                        <div class="bg-white rounded-xl p-2.5 text-center border border-emerald-100 shadow-sm">
+                            <div class="w-8 h-8 mx-auto rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mb-1">
+                                <i data-lucide="shield-check" class="w-4 h-4"></i>
+                            </div>
+                            <p class="text-[10px] font-bold text-slate-800 leading-tight"><span data-k="lencanaKes"></span></p>
+                        </div>
+                        <div class="bg-white rounded-xl p-2.5 text-center border border-amber-100 shadow-sm">
+                            <div class="w-8 h-8 mx-auto rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mb-1">
+                                <i data-lucide="flame" class="w-4 h-4"></i>
+                            </div>
+                            <p class="text-[10px] font-bold text-slate-800 leading-tight">Semangat Sabaq</p>
+                        </div>
+                        <div class="bg-white rounded-xl p-2.5 text-center border border-teal-100 shadow-sm">
+                            <div class="w-8 h-8 mx-auto rounded-full bg-teal-100 text-teal-700 flex items-center justify-center mb-1">
+                                <i data-lucide="star" class="w-4 h-4"></i>
+                            </div>
+                            <p class="text-[10px] font-bold text-slate-800 leading-tight"><span data-k="juzLencana"></span></p>
+                        </div>
+                    </div>
+                    <button onclick="shareWhatsApp()" class="no-print w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-2 transition active:scale-[0.98] shadow-sm">
+                        <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                        <span>Kongsi Kad Ucapan ke WhatsApp</span>
+                    </button>
+                </div>
+
+                <!-- 6. Mod Cetakan / Eksport Ringkasan PDF Bulanan -->
+                <div class="no-print grid grid-cols-2 gap-2.5">
+                    <button onclick="printReport()" class="py-3 rounded-2xl bg-white hover:bg-slate-50 border border-emerald-200 text-emerald-900 font-bold text-xs shadow-sm flex items-center justify-center gap-1.5 transition active:scale-[0.98]">
+                        <i data-lucide="file-down" class="w-4 h-4 text-emerald-700"></i>
+                        <span>Eksport / PDF</span>
+                    </button>
+                    <button onclick="openLogoutModal()" class="py-3 rounded-2xl bg-emerald-900 hover:bg-emerald-950 text-white font-bold text-xs shadow-soft flex items-center justify-center gap-1.5 transition active:scale-[0.98]">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                        <span>Keluar</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- ================= TAB 2: HAFAZAN ================= -->
+            <section id="tab-hafazan" class="tab-panel space-y-4">
+                
+                <!-- Top Summary Banner -->
+                <div class="bg-gradient-to-r from-teal-700 to-emerald-800 rounded-2xl p-4 text-white shadow-soft flex items-center justify-between">
+                    <div>
+                        <p class="text-emerald-200 text-xs font-medium">Jumlah Kemajuan Terkini</p>
+                        <h2 class="text-2xl font-extrabold mt-0.5"><span data-k="selesai"></span> Sesi Selesai</h2>
+                        <p class="text-[11px] text-emerald-100 mt-1"><span data-k="nama"></span></p>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-sm border border-white/20 flex items-center justify-center">
+                        <i data-lucide="book-open" class="w-6 h-6 text-amber-300"></i>
+                    </div>
+                </div>
+
+                <!-- 2. Penjejak Sasaran & Anggaran Khatam -->
+                <div class="bg-white rounded-2xl p-4 shadow-card border border-slate-100">
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center gap-2">
+                            <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                                <i data-lucide="target" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-800">Sasaran &amp; Anggaran Khatam</h3>
+                                <p class="text-[11px] text-slate-500">Juzuk <span data-k="juz"></span> / 30 Juzuk</p>
+                            </div>
+                        </div>
+                        <span class="text-xs font-extrabold text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-full"><span data-k="pjuz"></span>%</span>
+                    </div>
+                    <div class="w-full bg-slate-100 rounded-full h-3 mt-2 overflow-hidden border border-slate-200/60">
+                        <div class="bg-gradient-to-r from-emerald-600 via-teal-500 to-amber-400 h-3 rounded-full transition-all duration-500" data-w="pjuz"></div>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] mt-2.5 pt-2.5 border-t border-slate-100">
+                        <span class="text-slate-500 flex items-center gap-1">
+                            <i data-lucide="calendar" class="w-3.5 h-3.5 text-teal-600"></i> Anggaran Khatam:
+                        </span>
+                        <span class="font-bold text-emerald-900"><span data-k="khatam"></span></span>
+                    </div>
+                </div>
+
+                <!-- Mini Bar Chart Card -->
+                <div class="bg-white rounded-2xl p-4 shadow-card border border-slate-100">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-sm font-bold text-slate-800">Graf Sesi Hafazan</h3>
+                        <span class="text-[11px] font-medium text-slate-400">Mengikut Tarikh</span>
+                    </div>
+                    <div class="h-36 w-full">
+                        <canvas id="hafazanBarChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Filter Pills -->
+                <div id="pils" class="flex items-center gap-2"></div>
+
+                <!-- Hafazan Timeline List -->
+                <div id="hafazanList" class="space-y-2.5">
+                    <!-- Populated via JS -->
+                </div>
+            </section>
+
+            <!-- ================= TAB 3: KEHADIRAN ================= -->
+            <section id="tab-kehadiran" class="tab-panel space-y-4">
+                
+                <!-- Header Title -->
+                <div>
+                    <h2 class="text-base font-extrabold text-slate-800">Rekod Kehadiran Pelajar</h2>
+                    <p class="text-xs text-slate-500">Ringkasan <span data-k="n"></span> rekod terkini <span data-k="nama"></span></p>
+                </div>
+
+                <!-- 2x2 KPI Summary Grid -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-emerald-50 border border-emerald-100 rounded-2xl p-3.5 flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-sm">
+                            <i data-lucide="user-check" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-emerald-800">Hadir</p>
+                            <p class="text-xl font-extrabold text-emerald-950 leading-none mt-0.5"><span data-k="hadir"></span></p>
+                        </div>
+                    </div>
+                    <div class="bg-amber-50 border border-amber-100 rounded-2xl p-3.5 flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-amber-400 text-white flex items-center justify-center shrink-0 shadow-sm">
+                            <i data-lucide="thermometer" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-amber-800">Sakit</p>
+                            <p class="text-xl font-extrabold text-amber-950 leading-none mt-0.5"><span data-k="sakit"></span></p>
+                        </div>
+                    </div>
+                    <div class="bg-sky-50 border border-sky-100 rounded-2xl p-3.5 flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-sky-500 text-white flex items-center justify-center shrink-0 shadow-sm">
+                            <i data-lucide="calendar-off" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-sky-800">Cuti</p>
+                            <p class="text-xl font-extrabold text-sky-950 leading-none mt-0.5"><span data-k="cuti"></span></p>
+                        </div>
+                    </div>
+                    <div class="bg-rose-50 border border-rose-100 rounded-2xl p-3.5 flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-rose-500 text-white flex items-center justify-center shrink-0 shadow-sm">
+                            <i data-lucide="help-circle" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <p class="text-[11px] font-semibold text-rose-800 leading-tight">Tiada Ket.</p>
+                            <p class="text-xl font-extrabold text-rose-950 leading-none mt-0.5"><span data-k="tiada"></span></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Attendance Pie Chart Card -->
+                <div class="bg-white rounded-2xl p-4 shadow-card border border-slate-100">
+                    <h3 class="text-sm font-bold text-slate-800 mb-3">Taburan Kehadiran</h3>
+                    <div class="h-44 flex items-center justify-center">
+                        <canvas id="detailAttendanceChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Senarai Kehadiran List -->
+                <div class="bg-white rounded-2xl p-4 shadow-card border border-slate-100">
+                    <h3 class="text-sm font-bold text-slate-800 mb-3">Senarai Kehadiran</h3>
+                    <div class="divide-y divide-slate-100" id="senarai"></div>
+                </div>
+            </section>
+
+            <!-- ================= TAB 4: JADUAL & DISIPLIN ================= -->
+            <section id="tab-jadual" class="tab-panel space-y-4">
+                
+                <!-- Segmented Day Selector -->
+                <div class="bg-slate-200/70 p-1 rounded-2xl flex">
+                    <button id="btnWeekday" onclick="switchSchedule('weekday')" class="flex-1 py-2 text-xs font-bold rounded-xl bg-white text-emerald-900 shadow-sm transition">
+                        Isnin – Jumaat
+                    </button>
+                    <button id="btnWeekend" onclick="switchSchedule('weekend')" class="flex-1 py-2 text-xs font-semibold rounded-xl text-slate-600 transition">
+                        Sabtu – Ahad
+                    </button>
+                </div>
+
+                <!-- Weekday Vertical Timeline -->
+                <div id="scheduleWeekday" class="bg-white rounded-2xl p-4 shadow-card border border-slate-100">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-sm font-bold text-slate-800">Jadual Harian Madrasah</h3>
+                        <span class="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">14 Aktiviti</span>
+                    </div>
+                    <div id="timelineContainer" class="relative space-y-3 before:absolute before:left-[15px] before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+
+                <!-- Weekend Placeholder -->
+                <div id="scheduleWeekend" class="hidden bg-white rounded-2xl p-6 shadow-card border border-slate-100 text-center">
+                    <div class="w-12 h-12 rounded-2xl bg-sky-50 text-sky-600 mx-auto flex items-center justify-center mb-3">
+                        <i data-lucide="sun" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="text-sm font-bold text-slate-800">Jadual Hujung Minggu</h3>
+                    <p class="text-xs text-slate-500 mt-1">Aktiviti riadah, gotong-royong, murajaah kendiri &amp; waktu rehat bersama keluarga.</p>
+                </div>
+
+                <!-- Rekod Kesalahan Empty State -->
+                <div class="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-2xl p-5 border border-emerald-200/70 text-center">
+                    <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 mx-auto flex items-center justify-center mb-2.5">
+                        <i data-lucide="shield-check" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="text-sm font-extrabold text-emerald-950">Rekod Kesalahan</h3>
+                    <p class="text-xs font-semibold text-emerald-700 mt-1"><span data-k="kesTajuk"></span></p><div id="kesList" class="text-xs mt-2"></div>
+                    <p class="text-[11px] text-slate-500 mt-1">Semoga <span data-k="nama"></span> terus istiqamah dalam menuntut ilmu dan menjaga adab.</p>
+                </div>
+            </section>
+
+            <!-- ================= TAB 5: INFO & CUTI ================= -->
+            <section id="tab-info" class="tab-panel space-y-4">
+                
+                <!-- 4. Papan Info Harian & Notifikasi Rehlah/Aktiviti -->
+                <div>
+                    <h2 class="text-base font-extrabold text-slate-800">Papan Info Harian</h2>
+                    <p class="text-xs text-slate-500">Pengumuman &amp; aktiviti terkini madrasah</p>
+                </div>
+
+                <div id="umum" class="space-y-2.5"></div>
+                <!-- 3. Kotak Maklum Balas & Permohonan Cuti Waris -->
+                <div class="bg-white rounded-2xl p-4 shadow-card border border-slate-100">
+                    <div class="flex items-center gap-2 mb-3">
+                        <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-800">Permohonan Cuti / Maklum Balas</h3>
+                            <p class="text-[11px] text-slate-500">Hantar alasan sakit atau cuti terus ke ustaz</p>
+                        </div>
+                    </div>
+
+                    <form id="leaveForm" onsubmit="submitLeaveRequest(event)" class="space-y-3">
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 mb-1">Jenis</label>
+                                <select id="leaveType" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                    <option value="Cuti">Cuti</option>
+                                    <option value="Sakit">Sakit</option>
+                                    <option value="Maklum Balas">Maklum Balas</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 mb-1">Tarikh</label>
+                                <input id="leaveDate" type="date" required class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">Catatan / Alasan Waris</label>
+                            <textarea id="leaveNote" rows="2" required placeholder="Contoh: Temu janji klinik / urusan keluarga..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+                        </div>
+                        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold flex items-center justify-center gap-2 transition active:scale-[0.98]">
+                            <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+                            <span>Hantar Permohonan</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Senarai Status Permohonan -->
+                <div class="bg-white rounded-2xl p-4 shadow-card border border-slate-100">
+                    <h3 class="text-sm font-bold text-slate-800 mb-3">Status Permohonan Terkini</h3>
+                    <div id="leaveRequestsList" class="space-y-2">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Bottom Navigation Bar (5 Tabs) -->
+        <nav class="absolute bottom-0 left-0 right-0 bg-white/95 backdrop-blur-lg border-t border-slate-200/80 shadow-nav px-1.5 pt-2 pb-3 sm:pb-4 z-30">
+            <div class="grid grid-cols-5 gap-0.5">
+                <button onclick="switchTab('ringkasan')" data-tab="ringkasan" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-emerald-800 transition">
+                    <div class="icon-wrap w-8 h-7 rounded-full bg-emerald-100 flex items-center justify-center mb-0.5 transition">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    </div>
+                    <span class="text-[9px] font-bold">Ringkasan</span>
+                </button>
+                <button onclick="switchTab('hafazan')" data-tab="hafazan" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-400 transition">
+                    <div class="icon-wrap w-8 h-7 rounded-full flex items-center justify-center mb-0.5 transition">
+                        <i data-lucide="book-open" class="w-4 h-4"></i>
+                    </div>
+                    <span class="text-[9px] font-semibold">Hafazan</span>
+                </button>
+                <button onclick="switchTab('kehadiran')" data-tab="kehadiran" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-400 transition">
+                    <div class="icon-wrap w-8 h-7 rounded-full flex items-center justify-center mb-0.5 transition">
+                        <i data-lucide="calendar-check-2" class="w-4 h-4"></i>
+                    </div>
+                    <span class="text-[9px] font-semibold">Kehadiran</span>
+                </button>
+                <button onclick="switchTab('jadual')" data-tab="jadual" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-400 transition">
+                    <div class="icon-wrap w-8 h-7 rounded-full flex items-center justify-center mb-0.5 transition">
+                        <i data-lucide="clock" class="w-4 h-4"></i>
+                    </div>
+                    <span class="text-[9px] font-semibold">Jadual</span>
+                </button>
+                <button onclick="switchTab('info')" data-tab="info" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-400 transition">
+                    <div class="icon-wrap w-8 h-7 rounded-full flex items-center justify-center mb-0.5 transition">
+                        <i data-lucide="bell" class="w-4 h-4"></i>
+                    </div>
+                    <span class="text-[9px] font-semibold">Info/Cuti</span>
+                </button>
+            </div>
+        </nav>
+
+        <div id="masuk">
+<div class="lg-head"><img class="lg-logo" src="./logo.png" alt="Logo madrasah"><h1>PPTRU App</h1><p>Portal Waris Madrasah</p></div>
+<form id="masuk-form"><h2 class="font-extrabold">Assalamualaikum</h2>
+<div class="field"><input id="ic" required placeholder="No. IC / Pasport Anak" aria-label="No. IC anak"></div>
+<div class="field"><div style="position:relative"><input id="tel" type="password" inputmode="tel" required placeholder="No. Telefon Waris" aria-label="No. telefon waris" style="padding-right:52px"><button type="button" id="gl-mata" aria-label="Tunjuk nombor" onclick="const t=document.getElementById('tel');t.type=t.type==='password'?'tel':'password'"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
+<label class="gl-ingat" style="margin-top:14px"><input type="checkbox" id="gl-ingat"> Ingat saya</label>
+<button class="btn" type="submit">Log Masuk</button><p id="ralat" class="text-sm text-rose-700 mt-2"></p>
+<button class="btn" type="button" onclick="location.href='index.html'" style="margin-top:10px">Portal Guru</button></form></div>
+<!-- Logout Confirmation Modal -->
+        <div id="logoutModal" class="hidden absolute inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-5">
+            <div class="bg-white rounded-3xl p-5 w-full max-w-xs text-center shadow-2xl transform transition-all">
+                <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 mx-auto flex items-center justify-center mb-3">
+                    <i data-lucide="log-out" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-base font-extrabold text-slate-800">Keluar daripada Portal?</h3>
+                <p class="text-xs text-slate-500 mt-1.5">Anda boleh log masuk semula pada bila-bila masa untuk menyemak perkembangan anak anda.</p>
+                <div class="grid grid-cols-2 gap-2.5 mt-5">
+                    <button onclick="closeLogoutModal()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                        Batal
+                    </button>
+                    <button onclick="confirmLogout()" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">
+                        Ya, Keluar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast Notification -->
+        <div id="toast" class="hidden absolute top-4 left-4 right-4 z-50 bg-emerald-950 text-white text-xs font-semibold px-4 py-3 rounded-2xl shadow-lg flex items-center gap-2">
+            <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+            <span id="toastMsg">Berjaya log keluar.</span>
+        </div>
+
+    </div>
+
+    <script>
+        let hafazanRecords = [], kira = [0,0,0,0], graf = [[],[]], leaveRequests = [];
+
+        const scheduleData = [
+            { time: '04:30', task: 'Bangun, mandi, tahajud', cat: 'Ibadah', color: 'bg-indigo-500', soft: 'bg-indigo-50 text-indigo-700' },
+            { time: '05:30', task: 'Sabaq baru', cat: 'Hafazan', color: 'bg-emerald-600', soft: 'bg-emerald-50 text-emerald-700' },
+            { time: 'Subuh–07:30', task: 'Solat & 5 sabaq', cat: 'Hafazan', color: 'bg-emerald-600', soft: 'bg-emerald-50 text-emerald-700' },
+            { time: '07:30–08:30', task: 'Sarapan & khidmat', cat: 'Rehat', color: 'bg-amber-500', soft: 'bg-amber-50 text-amber-700' },
+            { time: '08:30–11:30', task: 'Para sabaq & mukhtar', cat: 'Hafazan', color: 'bg-emerald-600', soft: 'bg-emerald-50 text-emerald-700' },
+            { time: '11:30–14:30', task: 'Rehat, makan & Zohor', cat: 'Rehat', color: 'bg-amber-500', soft: 'bg-amber-50 text-amber-700' },
+            { time: '14:30–16:00', task: 'Ulang pelajaran lama', cat: 'Hafazan', color: 'bg-teal-600', soft: 'bg-teal-50 text-teal-700' },
+            { time: '16:00–16:45', task: 'Fardu Ain (45 minit)', cat: 'Akademik', color: 'bg-sky-500', soft: 'bg-sky-50 text-sky-700' },
+            { time: 'Asar', task: 'Taklim Fadilat Amal', cat: 'Taklim', color: 'bg-violet-500', soft: 'bg-violet-50 text-violet-700' },
+            { time: '18:45/19:00', task: 'Ayatul Hirzi (surau)', cat: 'Ibadah', color: 'bg-indigo-500', soft: 'bg-indigo-50 text-indigo-700' },
+            { time: 'Maghrib–21:00', task: 'Kelas malam', cat: 'Akademik', color: 'bg-sky-500', soft: 'bg-sky-50 text-sky-700' },
+            { time: '21:00', task: 'Isya, Istighosah & mesyuarat', cat: 'Ibadah', color: 'bg-indigo-500', soft: 'bg-indigo-50 text-indigo-700' },
+            { time: '22:45', task: 'Taklim dorm & adab tidur', cat: 'Taklim', color: 'bg-violet-500', soft: 'bg-violet-50 text-violet-700' },
+            { time: '23:00', task: 'Tidur', cat: 'Rehat', color: 'bg-slate-500', soft: 'bg-slate-100 text-slate-600' },
+        ];
+
+        // Chart Instances
+        let summaryChart, hafazanChart, detailAttendanceChart;
+
+        // Render Hafazan List
+        function renderHafazanList(filterDate = 'all') {
+            const container = document.getElementById('hafazanList');
+            const filtered = filterDate === 'all' 
+                ? hafazanRecords 
+                : hafazanRecords.filter(r => r.date === filterDate);
+
+            container.innerHTML = filtered.map(item => `
+                <div class="bg-white rounded-2xl p-3.5 shadow-card border border-slate-100 flex items-center justify-between gap-3">
+                    <div class="flex items-start gap-3 min-w-0">
+                        <div class="w-9 h-9 rounded-xl ${item.type === 'Semakan' ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-700'} flex items-center justify-center shrink-0 mt-0.5">
+                            <i data-lucide="${item.type === 'Semakan' ? 'refresh-cw' : 'book-open'}" class="w-4 h-4"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-xs font-bold text-slate-800 leading-snug">${item.title}</p>
+                            ${item.detail ? `<p class="text-[11px] text-teal-700 font-medium mt-0.5">${item.detail}</p>` : ''}
+                            <div class="flex items-center gap-2 mt-1">
+                                <span class="text-[10px] font-medium text-slate-400">${item.date}</span>
+                                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">${item.type}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <span class="shrink-0 inline-flex items-center gap-1 ${item.badge === 'Selesai' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'} text-[10px] font-bold px-2.5 py-1 rounded-full">
+                        <i data-lucide="${item.badge === 'Selesai' ? 'check' : 'clock'}" class="w-3 h-3"></i> ${item.badge}
+                    </span>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function filterHafazan(date, btn) {
+            document.querySelectorAll('.hafazan-filter').forEach(b => {
+                b.className = 'hafazan-filter px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 transition';
+            });
+            btn.className = 'hafazan-filter px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-800 text-white shadow-sm transition';
+            renderHafazanList(date);
+        }
+
+        // Render Schedule Timeline
+        function renderSchedule() {
+            const container = document.getElementById('timelineContainer');
+            container.innerHTML = scheduleData.map(item => `
+                <div class="relative flex items-start gap-3 pl-9">
+                    <span class="absolute left-[9px] top-2 w-3.5 h-3.5 rounded-full ${item.color} ring-4 ring-white shadow-sm"></span>
+                    <div class="flex-1 bg-slate-50/80 border border-slate-100 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                        <div>
+                            <p class="text-[11px] font-extrabold text-emerald-900">${item.time}</p>
+                            <p class="text-xs font-medium text-slate-700 mt-0.5">${item.task}</p>
+                        </div>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${item.soft}">${item.cat}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function switchSchedule(type) {
+            const btnW = document.getElementById('btnWeekday');
+            const btnE = document.getElementById('btnWeekend');
+            const secW = document.getElementById('scheduleWeekday');
+            const secE = document.getElementById('scheduleWeekend');
+
+            if (type === 'weekday') {
+                btnW.className = 'flex-1 py-2 text-xs font-bold rounded-xl bg-white text-emerald-900 shadow-sm transition';
+                btnE.className = 'flex-1 py-2 text-xs font-semibold rounded-xl text-slate-600 transition';
+                secW.classList.remove('hidden');
+                secE.classList.add('hidden');
+            } else {
+                btnE.className = 'flex-1 py-2 text-xs font-bold rounded-xl bg-white text-emerald-900 shadow-sm transition';
+                btnW.className = 'flex-1 py-2 text-xs font-semibold rounded-xl text-slate-600 transition';
+                secE.classList.remove('hidden');
+                secW.classList.add('hidden');
+            }
+        }
+
+        // Charts Initialization
+        function initSummaryChart() {
+            const ctx = document.getElementById('summaryAttendanceChart');
+            if (!ctx) return;
+            if (summaryChart) summaryChart.destroy();
+            summaryChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Hadir', 'Sakit', 'Cuti', 'Tiada Keterangan'],
+                    datasets: [{
+                        data: kira,
+                        backgroundColor: ['#10b981', '#fbbf24', '#0ea5e9', '#f43f5e'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff',
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '68%',
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        function initHafazanChart() {
+            const ctx = document.getElementById('hafazanBarChart');
+            if (!ctx) return;
+            if (hafazanChart) hafazanChart.destroy();
+            hafazanChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: graf[0],
+                    datasets: [{
+                        label: 'Sesi Selesai',
+                        data: graf[1],
+                        backgroundColor: ['#0f766e', '#10b981'],
+                        borderRadius: 10,
+                        barThickness: 42
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { stepSize: 1, font: { size: 11 } },
+                            grid: { color: '#f1f5f9' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { size: 11, weight: 'bold' } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function initDetailAttendanceChart() {
+            const ctx = document.getElementById('detailAttendanceChart');
+            if (!ctx) return;
+            if (detailAttendanceChart) detailAttendanceChart.destroy();
+            detailAttendanceChart = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: ['Hadir', 'Sakit', 'Cuti', 'Tiada Keterangan'],
+                    datasets: [{
+                        data: kira,
+                        backgroundColor: ['#10b981', '#fbbf24', '#0ea5e9', '#f43f5e'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { boxWidth: 10, font: { size: 11 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Tab Switching
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+            document.getElementById('tab-' + tabId).classList.add('active');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const isActive = btn.dataset.tab === tabId;
+                const wrap = btn.querySelector('.icon-wrap');
+                const label = btn.querySelector('span');
+                if (isActive) {
+                    btn.classList.replace('text-slate-400', 'text-emerald-800');
+                    wrap.classList.add('bg-emerald-100');
+                    label.classList.replace('font-semibold', 'font-bold');
+                } else {
+                    btn.classList.replace('text-emerald-800', 'text-slate-400');
+                    wrap.classList.remove('bg-emerald-100');
+                    label.classList.replace('font-bold', 'font-semibold');
+                }
+            });
+
+            document.getElementById('mainScroll').scrollTo({ top: 0, behavior: 'smooth' });
+
+            // Render charts when tabs become visible
+            if (tabId === 'hafazan') setTimeout(initHafazanChart, 50);
+            if (tabId === 'kehadiran') setTimeout(initDetailAttendanceChart, 50);
+        }
+
+        // Modal & Toast
+        function openLogoutModal() {
+            document.getElementById('logoutModal').classList.remove('hidden');
+        }
+        function closeLogoutModal() {
+            document.getElementById('logoutModal').classList.add('hidden');
+        }
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3000);
+        }
+        function confirmLogout() { location.reload(); }
+
+        // 1. Kongsi Kad Ucapan ke WhatsApp
+        function shareWhatsApp() {
+            const p = D.pelajar;
+            const text = `Assalamualaikum! 🌟\n\nAlhamdulillah, perkembangan terkini *${p.full_name}* di Madrasah:\n📖 Hafazan Terkini: ${K.akhir} (${K.akhirSt})\n🏆 Rekod Kesalahan: ${K.kes}\n📈 Kemajuan: Juzuk ${K.juz}/30\n\nSemoga terus istiqamah dan diberkati Allah!`;
+            const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+            try {
+                window.open(url, '_blank');
+                showToast('Membuka WhatsApp untuk berkongsi kad ucapan...');
+            } catch (e) {
+                showToast('Teks ucapan sedia untuk dikongsi.');
+            }
+        }
+
+        // 6. Cetak / Eksport Ringkasan PDF
+        function printReport() {
+            document.getElementById('printDate').textContent = new Date().toLocaleDateString('ms-MY');
+            window.print();
+        }
+
+        function renderLeaveRequests() {
+            const container = document.getElementById('leaveRequestsList');
+            if (!container) return;
+            container.innerHTML = leaveRequests.map(req => `
+                <div class="bg-slate-50 rounded-xl p-3 border border-slate-100 flex items-start justify-between gap-2">
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-xs font-bold text-slate-800">${h(req.type)}</span>
+                            <span class="text-[10px] text-slate-400">• ${h(req.date)}</span>
+                        </div>
+                        <p class="text-[11px] text-slate-600 mt-0.5">${h(req.note)}</p>
+                    </div>
+                    <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full ${req.status === 'Diluluskan' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                        ${req.status}
+                    </span>
+                </div>
+            `).join('');
+        }
+
+        
+const sb=supabase.createClient("https://lyepsgemqplmnfxjfqyo.supabase.co","sb_publishable_5vm_J_ka1UO7fhNc5B0GrA_1jqcwMWl");
+const $=i=>document.getElementById(i),h=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const dmy=v=>String(v||'').slice(0,10).split('-').reverse().join('/');
+let kunci, D, K = {};
+const T={hadir:['Hadir','emerald','check'],sakit:['Sakit','amber','thermometer'],cuti:['Cuti','sky','calendar-off'],tiada_keterangan:['Tiada Keterangan','rose','alert-circle']};
+        function papar(){
+            const p=D.pelajar,H=D.hadir,n=H.length,juz=p.juzuk_hafaz;
+            hafazanRecords=D.hafazan.flatMap(r=>[['sabaq_baru','Sabaq Baru'],['lima_sabaq','5 Sabaq'],['para_sabaq','Para Sabaq'],['mukhtar','Mukhtar']].filter(([k])=>r[k]||r[k+'_done']).map(([k,t])=>({date:dmy(r.log_date),title:h(r[k]||t),detail:h(r.note),type:t,badge:r[k+'_done']?'Selesai':'Belum'})));
+            const siap=hafazanRecords.filter(x=>x.badge==='Selesai'),tkh=[...new Set(hafazanRecords.map(x=>x.date))];
+            const hari=[...new Set(siap.map(x=>x.date))].slice(0,5).reverse();
+            graf=[hari,hari.map(d=>siap.filter(x=>x.date===d).length)];
+            kira=Object.keys(T).map(k=>H.filter(x=>x.status===k).length);
+            const A=hafazanRecords[0],kes=D.kesalahan.length;
+            const [ky,km]=(p.sasaran_khatam||'').split('-');
+            K={khatam:km?['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'][km-1]+' '+ky:'Belum ditetapkan',nama:p.full_name,inisial:p.full_name.split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase(),info:['Pelajar '+(p.status||'Aktif'),p.tahap,p.dorm].filter(Boolean).join(' • '),
+              jumlah:hafazanRecords.length,selesai:siap.length,kes,status:kes?'Perhatian':'Cemerlang',lencana:kes?kes+' rekod kesalahan':'Alhamdulillah, tiada rekod kesalahan!',lencanaKes:kes?'Jaga Adab':'Sifar Kesalahan',
+              n,juz:juz??'-',pjuz:Math.round((juz||0)/30*100),juzLencana:juz?juz+' Juzuk':'Mula Hafazan',akhir:A?A.type+' • '+D.hafazan[0][{'Sabaq Baru':'sabaq_baru','5 Sabaq':'lima_sabaq','Para Sabaq':'para_sabaq','Mukhtar':'mukhtar'}[A.type]]:'Belum ada rekod',
+              akhirTkh:A?A.date:'',akhirSt:A?A.badge:'-',akhirW:A&&A.badge==='Selesai'?100:0,akhirNota:D.hafazan[0]?.note||'',kesTajuk:kes?kes+' rekod kesalahan':'Tiada rekod kesalahan — Alhamdulillah!'};
+            ['hadir','sakit','cuti','tiada'].forEach((k,i)=>{K[k]=kira[i];K['p'+k]=n?Math.round(kira[i]/n*100):0});
+            document.querySelectorAll('[data-k]').forEach(e=>e.textContent=K[e.dataset.k]??'');
+            document.querySelectorAll('[data-w]').forEach(e=>e.style.width=K[e.dataset.w]+'%');
+            const pil=(v,t,on)=>`<button onclick="filterHafazan('${v}', this)" class="hafazan-filter px-3.5 py-1.5 rounded-full text-xs transition ${on?'font-bold bg-emerald-800 text-white shadow-sm':'font-semibold bg-white text-slate-600 border border-slate-200'}">${t}</button>`;
+            $('pils').innerHTML=pil('all','Semua ('+hafazanRecords.length+')',1)+tkh.slice(0,2).map(d=>pil(d,d.slice(0,5)+' ('+hafazanRecords.filter(x=>x.date===d).length+')')).join('');
+            $('senarai').innerHTML=H.map(x=>{const [t,c,i]=T[x.status]||[h(x.status),'slate','circle'];return `<div class="py-2.5 flex items-center justify-between"><div class="flex items-center gap-3"><span class="w-2.5 h-2.5 rounded-full bg-${c}-500"></span><span class="text-xs font-semibold text-slate-700">${dmy(x.log_date)}</span></div><span class="inline-flex items-center gap-1 text-[11px] font-bold bg-${c}-100 text-${c}-800 px-2.5 py-1 rounded-full"><i data-lucide="${i}" class="w-3 h-3"></i> ${t}</span></div>`}).join('')||'<p class="text-xs text-slate-400">Tiada rekod.</p>';
+            $('kesList').innerHTML=D.kesalahan.map(x=>`<p class="py-1">${dmy(x.tarikh)} · ${h(x.jenis)} ${h(x.catatan)}</p>`).join('');
+            leaveRequests=D.mohon.map(x=>({type:x.jenis,date:dmy(x.tarikh),note:x.nota,status:x.status}));
+            $('umum').innerHTML=D.umum.map((u,i)=>{const [w,c,ic]=i%2?['from-sky-50 to-teal-50 border-sky-200/80','sky','compass']:['from-amber-50 to-orange-50 border-amber-200/80','amber','megaphone'];return `<div class="bg-gradient-to-r ${w} border rounded-2xl p-3.5 flex items-start gap-3"><div class="w-9 h-9 rounded-xl bg-${c}-500 text-white flex items-center justify-center shrink-0"><i data-lucide="${ic}" class="w-4 h-4"></i></div><div><div class="flex items-center gap-2"><h3 class="text-xs font-extrabold text-${c}-950">${h(u.tajuk)}</h3><span class="text-[9px] font-bold bg-${c}-200/70 text-${c}-900 px-1.5 py-0.5 rounded-full">${h(u.label)}</span></div><p class="text-[11px] text-${c}-900/80 mt-1 leading-relaxed whitespace-pre-line">${h(u.isi)}</p></div></div>`}).join('')||'<p class="text-xs text-slate-400">Tiada pengumuman.</p>';
+            renderHafazanList('all');renderLeaveRequests();initSummaryChart();
+            if($('tab-hafazan').classList.contains('active'))initHafazanChart();
+            if($('tab-kehadiran').classList.contains('active'))initDetailAttendanceChart();
+            lucide.createIcons();
+        }
+        async function muat(){
+  const {data,error}=await sb.rpc('portal_waris',kunci);
+  if(error||!data||data.ralat){$('ralat').textContent=data?.ralat||'Portal tidak dapat dicapai. Cuba lagi.';return false}
+  D=data;papar();return true;
+}
+try{const v=localStorage.getItem('waris_ic');if(v){$('ic').value=v;$('gl-ingat').checked=true}}catch(e){}
+        $('masuk-form').addEventListener('submit',()=>{try{$('gl-ingat').checked?localStorage.setItem('waris_ic',$('ic').value.trim()):localStorage.removeItem('waris_ic')}catch(e){}});
+        $('masuk-form').onsubmit=async e=>{e.preventDefault();$('ralat').textContent='Menyemak…';kunci={p_ic:$('ic').value,p_tel:$('tel').value};if(await muat())$('masuk').classList.add('hidden')};
+async function submitLeaveRequest(e) {
+            e.preventDefault();
+            const b=e.target.querySelector('button');b.disabled=true;
+            const {data,error}=await sb.rpc('waris_mohon',{...kunci,p_jenis:$('leaveType').value,p_tarikh:$('leaveDate').value,p_nota:$('leaveNote').value.trim()});
+            b.disabled=false;
+            if(error||data!=='ok'){showToast('Gagal hantar permohonan.');return}
+            e.target.reset();await muat();showToast('Permohonan berjaya dihantar (Dalam Semakan).');
+        }
+        // Initialize App
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            renderSchedule();
+        });
+    </script>
+</body>
+</html>
