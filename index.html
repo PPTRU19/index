@@ -588,7 +588,7 @@ function dalamKelas(s,ids,links){
         .select("*")
         
         .order("full_name", { ascending: true });
-      const semua = error || !data ? [] : data;
+      const semua = error || !data ? [] : data; window.semuaPelajar = semua;
       /* Pengajar (bukan admin) hanya nampak pelajar kelasnya di seluruh app */
       const [g, l] = await Promise.all([sb.from("guru_profiles").select("id,nama,is_admin"), sb.from("student_teachers").select("student_id,teacher_id")]);
       if (g.error || l.error) { studentList = []; alert("Gagal muat senarai kelas. Sila cuba semula."); return; }
@@ -1468,17 +1468,17 @@ window.pelajarTab=async function(){
   papar();
 };
 function papar(){
-  const n=k=>studentList.filter(s=>(s.status||'Aktif')===k||s.dorm===k).length;
-  $('pl-total').textContent=studentList.length+' Pelajar';
+  const n=k=>window.semuaPelajar.filter(s=>(s.status||'Aktif')===k||s.dorm===k).length;
+  $('pl-total').textContent=window.semuaPelajar.length+' Pelajar';
   $('pl-counts').innerHTML=['Aktif','Dorm 2','Dorm 3','Dorm 4'].map(k=>'<div>'+k+'<b>'+n(k)+'</b></div>').join('');
   $('pl-chips').innerHTML=['Semua','Dorm 2','Dorm 3','Dorm 4','Aktif','Cuti'].map(k=>'<button type="button" class="pl-b '+(k===tapis?'':'pl-s')+'">'+k+'</button>').join('');
   [...$('pl-chips').children].forEach(b=>b.onclick=()=>{tapis=b.textContent;papar()});
   senarai();
 }
 function senarai(){
-  const q=cari.toLowerCase(),r=studentList.filter(s=>(tapis==='Semua'||s.dorm===tapis||(s.status||'Aktif')===tapis)&&[s.full_name,s.no_daftar,s.no_ic,s.waris_nama].join(' ').toLowerCase().includes(q));
+  const q=cari.toLowerCase(),r=window.semuaPelajar.filter(s=>(tapis==='Semua'||s.dorm===tapis||(s.status||'Aktif')===tapis)&&[s.full_name,s.no_daftar,s.no_ic,s.waris_nama].join(' ').toLowerCase().includes(q));
   $('pl-list').innerHTML='<div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:#64748b"><span>SENARAI PELAJAR</span><span style="color:#0b7a54">Menunjukkan '+r.length+' rekod</span></div>'+r.map(s=>'<button type="button" class="pl-row" data-id="'+h(s.id)+'">'+av(s)+'<span style="flex:1;min-width:0"><b>'+h(s.full_name)+'</b><small>'+h([s.no_daftar,s.tahap,s.dorm].filter(Boolean).join(' · ')||'Maklumat belum lengkap')+'</small><small>Waris: '+h(s.waris_nama||'-')+'</small></span><span class="pl-tag '+h(s.status||'Aktif')+'">'+h(s.status||'Aktif')+'</span></button>').join('');
-  $('pl-list').querySelectorAll('.pl-row').forEach(b=>b.onclick=()=>profil(studentList.find(s=>String(s.id)===b.dataset.id)));
+  $('pl-list').querySelectorAll('.pl-row').forEach(b=>b.onclick=()=>profil(window.semuaPelajar.find(s=>String(s.id)===b.dataset.id)));
 }
 async function buangPelajar(s,d){
   if(!admin)return;
