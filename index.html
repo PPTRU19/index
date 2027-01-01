@@ -1598,7 +1598,7 @@ window.showDashboard=async function(){
   let bar='';
   for(let i=6;i>=0;i--){const d=new Date(Date.now()-i*864e5),x=ikut(iso(d)),p=x.length?Math.round(x.filter(v=>v==='hadir').length/x.length*100):0;
     bar+='<div><span>'+(x.length?p+'%':'-')+'</span><i style="height:'+p*0.7+'%"></i>'+['Ahd','Isn','Sel','Rab','Kha','Jum','Sab'][d.getDay()]+'</div>'}
-  const nama=id=>(studentList.find(s=>s.id===id)||{}).full_name||'Pelajar';
+  const nama=id=>((window.semuaPelajar||studentList).find(s=>s.id===id)||{}).full_name||'Pelajar';
   const akt=[...(hz.data||[]).slice(0,4).map(r=>[r.log_date,'📖 '+nama(r.student_id)+(r.sabaq_baru?': '+r.sabaq_baru:'')]),...(rph.data||[]).slice(0,2).map(r=>[r.tarikh,'🕌 RPH '+r.slot+' · '+r.guru_nama])].sort((a,b)=>b[0].localeCompare(a[0])).slice(0,5);
   box.innerHTML='<h2>Ringkasan Hari Ini</h2><div class="ds-grid">'
     +kad('pelajar','🧑‍🎓 Pelajar aktif',aktif.length,studentList.length+' berdaftar')
