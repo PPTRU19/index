@@ -1492,18 +1492,23 @@ lajur[n+7]={cellWidth:10.5,fontStyle:'bold'};
 const sesiSub=sesiMod==='all'?'Atas = Pagi (8:30 PG)   Bawah = Petang (2:30 PTG / Jum 3:00 PTG)   ·   H = Hadir   S = Sakit   C = Cuti   T = Tiada Ket.   - = Belum direkod'
   :sesiMod==='pagi'?'Sesi Pagi (8:30 PG)   ·   H = Hadir   S = Sakit   C = Cuti   T = Tiada Ket.   - = Belum direkod'
   :'Sesi Petang (2:30 PTG / Jumaat 3:00 PTG)   ·   H = Hadir   S = Sakit   C = Cuti   T = Tiada Ket.   - = Belum direkod';
+const jumPelajar=Math.max(rowsData.length,1);
+const rowH=sesiMod==='all'?Math.max(4.6,Math.min(6.4,148/jumPelajar)):Math.max(4.0,Math.min(5.5,148/jumPelajar));
+const bodyFS=n>14?(jumPelajar>20?5.5:5.8):(jumPelajar>24?6:6.8);
+const halfFS=Math.min(n>14?5.0:6.2,Math.max(4.2,rowH*0.8));
 const drawHalf=(k,cx,cy,cw,ch)=>{
-  if(WARNA[k]){doc.setFillColor(...WARNA[k]);doc.rect(cx,cy,cw,ch,'F');doc.setFont('helvetica','bold');doc.setFontSize(n>14?5.2:6.5);doc.setTextColor(...W)}
-  else if(k==='H'){doc.setFont('helvetica','bold');doc.setFontSize(n>14?5.2:6.5);doc.setTextColor(5,150,105)}
-  else{doc.setFont('helvetica','normal');doc.setFontSize(n>14?5.2:6.5);doc.setTextColor(148,163,184)}
-  doc.text(k,cx+cw/2,cy+ch/2+0.8,{align:'center'});
+  if(WARNA[k]){doc.setFillColor(...WARNA[k]);doc.rect(cx,cy,cw,ch,'F');doc.setFont('helvetica','bold');doc.setFontSize(halfFS);doc.setTextColor(...W)}
+  else if(k==='H'){doc.setFont('helvetica','bold');doc.setFontSize(halfFS);doc.setTextColor(5,150,105)}
+  else{doc.setFont('helvetica','normal');doc.setFontSize(halfFS);doc.setTextColor(148,163,184)}
+  doc.text(k,cx+cw/2,cy+ch/2+halfFS*0.12,{align:'center'});
 };
-doc.autoTable({startY:22,margin:{left:33,right:5,top:22,bottom:12},theme:'grid',rowPageBreak:'avoid',
+doc.autoTable({startY:19,margin:{left:33,right:5,top:19,bottom:6},theme:'grid',rowPageBreak:'avoid',
   head:[['No','Nama Pelajar',...hariTajuk,'H','S','C','T','Sesi','%']],body:bodyRows,columnStyles:lajur,
-  styles:{fontSize:n>14?6:7,cellPadding:{top:sesiMod==='all'?2.2:1.6,bottom:sesiMod==='all'?2.2:1.6,left:.3,right:.3},halign:'center',valign:'middle',lineWidth:.15,lineColor:[203,213,225],textColor:K,minCellHeight:sesiMod==='all'?7:5.5},
-  headStyles:{fillColor:W,textColor:G,fontStyle:'bold',fontSize:n>14?5.3:6.5,cellPadding:{top:1.4,bottom:1.4,left:.2,right:.2}},
+  styles:{fontSize:bodyFS,cellPadding:{top:0.8,bottom:0.8,left:.3,right:.3},halign:'center',valign:'middle',lineWidth:.15,lineColor:[203,213,225],textColor:K,minCellHeight:rowH},
+  headStyles:{fillColor:W,textColor:G,fontStyle:'bold',fontSize:n>14?5.2:6.3,cellPadding:{top:1.0,bottom:1.0,left:.2,right:.2},minCellHeight:5},
   didParseCell:c=>{
     if(c.section==='head'&&c.column.index>=2&&c.column.index<n+2&&jumFlag[c.column.index-2]){c.cell.styles.fillColor=JUM_BG;c.cell.styles.textColor=JUM_FG}
+    if(c.section==='body'&&c.row.index===rowsData.length){c.cell.styles.minCellHeight=5.2;c.cell.styles.cellPadding={top:0.9,bottom:0.9,left:.3,right:.3}}
     if(c.section==='body'&&c.row.index<rowsData.length&&c.column.index>=2&&c.column.index<n+2){
       if(sesiMod==='all'){c.cell._stk=rowsData[c.row.index].cells[c.column.index-2];c.cell.text=[''];c.cell.styles.fillColor=jumFlag[c.column.index-2]?[255,251,235]:W}
       else{const k=c.cell.raw;if(k==='H')c.cell.styles.textColor=[5,150,105];else if(WARNA[k]){c.cell.styles.fillColor=WARNA[k];c.cell.styles.textColor=W;c.cell.styles.fontStyle='bold'}else c.cell.styles.textColor=[148,163,184]}
@@ -1516,12 +1521,15 @@ doc.autoTable({startY:22,margin:{left:33,right:5,top:22,bottom:12},theme:'grid',
     doc.setDrawColor(203,213,225);doc.setLineWidth(.12);doc.line(x,y+h,x+w,y+h);
     doc.setLineWidth(.15);doc.rect(x,y,w,h*2);
   },
-  willDrawPage:()=>{sisi();tulis('JADUAL KEHADIRAN PELAJAR'+(labelBulan?' · '+labelBulan.toUpperCase():''),33,12,13,G,true);tulis(mula===akhir?dmy(mula):dmy(mula)+' - '+dmy(akhir),292,12,10,K,true,'right');
-    tulis(sesiSub,33,18,7,[100,116,139])}});
-if(doc.lastAutoTable.finalY+8>172){doc.addPage();sisi()}
-const y=172;doc.setDrawColor(100,116,139);doc.setLineWidth(.3);
-[['Disediakan oleh (Guru)',33,namaGuru],['Disahkan oleh (Mudir)',212,MUDIR]].forEach(([l,x,nama])=>{doc.line(x,y+12,x+80,y+12);tulis(l,x,y+17,9,K,true);
-  tulis(doc.setFontSize(8).splitTextToSize('Nama: '+nama,80),x,y+23,8);tulis('Tarikh:',x,y+31,8)});
+  willDrawPage:()=>{sisi();tulis('JADUAL KEHADIRAN PELAJAR'+(labelBulan?' · '+labelBulan.toUpperCase():''),33,10.5,12.5,G,true);tulis(mula===akhir?dmy(mula):dmy(mula)+' - '+dmy(akhir),292,10.5,9.5,K,true,'right');
+    tulis(sesiSub,33,15.5,6.8,[100,116,139])}});
+const sigTinggi=23;
+let y=doc.lastAutoTable.finalY+4;
+if(y+sigTinggi>205){doc.addPage();sisi();y=178}
+else{y=Math.max(y,180)}
+doc.setDrawColor(100,116,139);doc.setLineWidth(.3);
+[['Disediakan oleh (Guru)',33,namaGuru],['Disahkan oleh (Mudir)',212,MUDIR]].forEach(([l,x,nama])=>{doc.line(x,y+8,x+80,y+8);tulis(l,x,y+12.5,8.5,K,true);
+  tulis(doc.setFontSize(7.5).splitTextToSize('Nama: '+nama,80),x,y+16.5,7.5);tulis('Tarikh:',x,y+21.5,7.5)});
 const m=doc.getNumberOfPages();
 for(let i=1;i<=m;i++){doc.setPage(i);tulis('Muka '+i+' / '+m,292,207,7,[148,163,184],false,'right')}
 doc.save('jadual-kehadiran-'+(labelBulan?days[0].slice(0,7):date.value)+'.pdf');
