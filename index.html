@@ -2846,8 +2846,8 @@ async function daftar(){
     const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:VAPID_PUBLIC_KEY});
     const {error}=await sb.from('push_subscriptions').insert({endpoint:sub.endpoint,subscription:sub.toJSON()});
     if(error&&error.code!=='23505')throw error;
-    siap=true;
-  }catch(e){console.error('Push:',e)}
+        siap=true; alert('Push: berjaya daftar');
+    }catch(e){alert('Push: '+e.name+' - '+e.message)}
   finally{sibuk=false}
 }
 document.addEventListener('click',daftar,true);
