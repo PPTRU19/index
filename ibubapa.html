@@ -288,6 +288,7 @@
                             </div>
                         </div>
                     </div>
+                    <div id="ringkasanSesiStrip" class="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-slate-100 text-[11px]"></div>
                 </div>
 
                 <!-- Hafazan Terkini Card -->
@@ -484,9 +485,16 @@
                     </div>
                 </div>
 
+                <!-- Jumlah Mengikut Sesi -->
+                <div id="sesiBreakdownCard" class="bg-white rounded-2xl p-4 shadow-card border border-slate-100 space-y-2.5"></div>
+
                 <!-- Senarai Kehadiran List -->
-                <div class="bg-white rounded-2xl p-4 shadow-card border border-slate-100">
-                    <h3 class="text-sm font-bold text-slate-800 mb-3">Senarai Kehadiran</h3>
+                <div class="bg-white rounded-2xl p-4 shadow-card border border-slate-100 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 class="text-sm font-bold text-slate-800">Senarai Kehadiran</h3>
+                        <span class="text-[10px] font-semibold text-slate-500">P: 8:30 · Pt: 2:30 / Jum 3:00</span>
+                    </div>
+                    <div id="kehadiranFilters" class="flex gap-1.5 overflow-x-auto no-print"></div>
                     <div class="divide-y divide-slate-100" id="senarai"></div>
                 </div>
             </section>
@@ -674,8 +682,8 @@
             { time: 'Subuh–07:30', task: 'Solat & 5 sabaq', cat: 'Hafazan', color: 'bg-emerald-600', soft: 'bg-emerald-50 text-emerald-700' },
             { time: '07:30–08:30', task: 'Sarapan & khidmat', cat: 'Rehat', color: 'bg-amber-500', soft: 'bg-amber-50 text-amber-700' },
             { time: '08:30–11:30', task: 'Para sabaq & mukhtar', cat: 'Hafazan', color: 'bg-emerald-600', soft: 'bg-emerald-50 text-emerald-700' },
-            { time: '11:30–14:30', task: 'Rehat, makan & Zohor', cat: 'Rehat', color: 'bg-amber-500', soft: 'bg-amber-50 text-amber-700' },
-            { time: '14:30–16:00', task: 'Ulang pelajaran lama', cat: 'Hafazan', color: 'bg-teal-600', soft: 'bg-teal-50 text-teal-700' },
+            { time: '11:30–14:30', task: 'Rehat, makan & Zohor (Jumaat: hingga 15:00)', cat: 'Rehat', color: 'bg-amber-500', soft: 'bg-amber-50 text-amber-700' },
+            { time: '14:30–16:00', task: 'Ulang pelajaran lama (Jumaat: 15:00–16:00)', cat: 'Hafazan', color: 'bg-teal-600', soft: 'bg-teal-50 text-teal-700' },
             { time: '16:00–16:45', task: 'Fardu Ain (45 minit)', cat: 'Akademik', color: 'bg-sky-500', soft: 'bg-sky-50 text-sky-700' },
             { time: 'Asar', task: 'Taklim Fadilat Amal', cat: 'Taklim', color: 'bg-violet-500', soft: 'bg-violet-50 text-violet-700' },
             { time: '18:45/19:00', task: 'Ayatul Hirzi (surau)', cat: 'Ibadah', color: 'bg-indigo-500', soft: 'bg-indigo-50 text-indigo-700' },
@@ -939,8 +947,63 @@ const $=i=>document.getElementById(i),h=v=>String(v??'').replace(/[&<>"']/g,c=>'
 const dmy=v=>String(v||'').slice(0,10).split('-').reverse().join('/');
 let kunci, D, K = {};
 const T={hadir:['Hadir','emerald','check'],sakit:['Sakit','amber','thermometer'],cuti:['Cuti','sky','calendar-off'],tiada_keterangan:['Tiada Keterangan','rose','alert-circle']};
+const normSesi=s=>String(s||'').toLowerCase()==='petang'?'petang':'pagi';
+const isJumaat=v=>{const d=new Date(String(v||'').slice(0,10)+'T12:00');return !isNaN(d)&&d.getDay()===5};
+const waktuSesi=(v,s)=>normSesi(s)==='pagi'?'8:30 PG':(isJumaat(v)?'3:00 PTG (Jum)':'2:30 PTG');
+const HARI_WARIS=['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'];
+let tapisHadir='all';
+        function paparSenaraiHadir(){
+            if(!D)return;
+            const H=(D.hadir||[]).map(x=>({...x,sesi:normSesi(x.sesi)}));
+            const byDate=new Map();
+            H.forEach(x=>{const d=String(x.log_date||'').slice(0,10);if(!byDate.has(d))byDate.set(d,{pagi:null,petang:null,note:[]});const g=byDate.get(d);g[x.sesi]=x;if(x.note)g.note.push((x.sesi==='petang'?'Pt: ':'P: ')+x.note)});
+            const dates=[...byDate.keys()].sort((a,b)=>b.localeCompare(a)).filter(d=>{
+                const g=byDate.get(d);
+                if(tapisHadir==='alert')return (g.pagi&&g.pagi.status!=='hadir')||(g.petang&&g.petang.status!=='hadir');
+                if(tapisHadir==='pagi')return !!g.pagi;
+                if(tapisHadir==='petang')return !!g.petang;
+                return true;
+            });
+            const badge=(lbl,rec)=>{
+                if(!rec)return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-400">${lbl}: -</span>`;
+                const [t,c]=T[rec.status]||[h(rec.status),'slate'];
+                return `<span class="inline-flex items-center gap-1 text-[10px] font-bold bg-${c}-100 text-${c}-800 px-2 py-0.5 rounded-full">${lbl}: ${t}</span>`;
+            };
+            const isuCount=[...byDate.values()].filter(g=>(g.pagi&&g.pagi.status!=='hadir')||(g.petang&&g.petang.status!=='hadir')).length;
+            const fEl=$('kehadiranFilters');
+            if(fEl){
+                fEl.innerHTML=[['all','Semua ('+H.length+')'],['pagi','Pagi 8:30'],['petang','Petang 2:30/3:00'],['alert','Ada Isu ('+isuCount+')']].map(([v,t])=>
+                    `<button type="button" data-fh="${v}" class="shrink-0 px-3 py-1 rounded-full text-[11px] transition ${tapisHadir===v?'font-bold bg-emerald-800 text-white':'font-semibold bg-white text-slate-600 border border-slate-200'}">${t}</button>`
+                ).join('');
+                fEl.querySelectorAll('[data-fh]').forEach(b=>b.onclick=()=>{tapisHadir=b.dataset.fh;paparSenaraiHadir()});
+            }
+            $('senarai').innerHTML=dates.map(d=>{
+                const g=byDate.get(d),jum=isJumaat(d),dn=HARI_WARIS[new Date(d+'T12:00').getDay()]||'';
+                const ptWaktu=jum?'3:00 PTG (Jum)':'2:30 PTG';
+                const info=tapisHadir==='pagi'?'Pagi: 8:30 PG':tapisHadir==='petang'?'Petang: '+ptWaktu:'Pagi 8:30 PG · Petang '+ptWaktu;
+                return `<div class="py-2.5 space-y-1 ${jum?'bg-amber-50/50 -mx-2 px-2 rounded-xl':''}">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <span class="text-xs font-bold text-slate-800">${dmy(d)}</span>
+                            <span class="text-[11px] ${jum?'text-amber-800 font-bold':'text-slate-500'} ml-1">· ${dn}</span>
+                        </div>
+                        <div class="flex flex-wrap gap-1 justify-end shrink-0">
+                            ${tapisHadir!=='petang'?badge('P',g.pagi):''}
+                            ${tapisHadir!=='pagi'?badge('Pt',g.petang):''}
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 text-[10px] text-slate-500">
+                        <span>${info}</span>
+                        ${g.note.length?`<span class="text-rose-700 font-medium text-right">${h(g.note.join(' | '))}</span>`:''}
+                    </div>
+                </div>`;
+            }).join('')||'<p class="text-xs text-slate-400">Tiada rekod.</p>';
+        }
         function papar(){
-            const p=D.pelajar,H=D.hadir,n=H.length,juz=p.juzuk_hafaz;
+            const p=D.pelajar,H=(D.hadir||[]).map(x=>({...x,sesi:normSesi(x.sesi)})),n=H.length,juz=p.juzuk_hafaz;
+            const pg=H.filter(x=>x.sesi==='pagi'),pt=H.filter(x=>x.sesi==='petang');
+            const pgH=pg.filter(x=>x.status==='hadir').length,ptH=pt.filter(x=>x.status==='hadir').length;
+            const pgPct=pg.length?Math.round(pgH/pg.length*100):0,ptPct=pt.length?Math.round(ptH/pt.length*100):0;
             hafazanRecords=D.hafazan.flatMap(r=>[['sabaq_baru','Sabaq Baru'],['lima_sabaq','5 Sabaq'],['para_sabaq','Para Sabaq'],['mukhtar','Mukhtar']].filter(([k])=>r[k]||r[k+'_done']).map(([k,t])=>({date:dmy(r.log_date),title:h(r[k]||t),detail:h(r.note),type:t,badge:r[k+'_done']?'Selesai':'Belum'})));
             const siap=hafazanRecords.filter(x=>x.badge==='Selesai'),tkh=[...new Set(hafazanRecords.map(x=>x.date))];
             const hari=[...new Set(siap.map(x=>x.date))].slice(0,5).reverse();
@@ -955,9 +1018,22 @@ const T={hadir:['Hadir','emerald','check'],sakit:['Sakit','amber','thermometer']
             ['hadir','sakit','cuti','tiada'].forEach((k,i)=>{K[k]=kira[i];K['p'+k]=n?Math.round(kira[i]/n*100):0});
             document.querySelectorAll('[data-k]').forEach(e=>e.textContent=K[e.dataset.k]??'');
             document.querySelectorAll('[data-w]').forEach(e=>e.style.width=K[e.dataset.w]+'%');
+            const strip=$('ringkasanSesiStrip');
+            if(strip){
+                strip.innerHTML=`<div class="bg-emerald-50 rounded-xl px-2.5 py-2 flex items-center justify-between"><div><div class="font-bold text-emerald-900">Pagi</div><div class="text-[10px] text-emerald-700">8:30 PG</div></div><div class="font-extrabold text-emerald-950 text-xs">${pgH}/${pg.length}</div></div>
+                <div class="bg-amber-50 rounded-xl px-2.5 py-2 flex items-center justify-between"><div><div class="font-bold text-amber-900">Petang</div><div class="text-[10px] text-amber-700">2:30 · Jum 3:00</div></div><div class="font-extrabold text-amber-950 text-xs">${ptH}/${pt.length}</div></div>`;
+            }
+            const bk=$('sesiBreakdownCard');
+            if(bk){
+                bk.innerHTML=`<div class="flex justify-between items-center"><h3 class="text-xs font-extrabold text-slate-800">Jumlah Mengikut Sesi</h3><span class="text-xs font-bold text-emerald-700">${K.phadir}% Hadir</span></div>
+                <div class="space-y-2 text-[11px]">
+                    <div><div class="flex justify-between mb-1"><span class="font-semibold text-slate-700">Pagi (8:30 PG)</span><span class="font-bold text-emerald-700">${pgH}/${pg.length} (${pgPct}%)</span></div><div class="h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full bg-emerald-500 rounded-full" style="width:${pgPct}%"></div></div></div>
+                    <div><div class="flex justify-between mb-1"><span class="font-semibold text-slate-700">Petang (2:30 / Jum 3:00)</span><span class="font-bold text-amber-700">${ptH}/${pt.length} (${ptPct}%)</span></div><div class="h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full bg-amber-500 rounded-full" style="width:${ptPct}%"></div></div></div>
+                </div>`;
+            }
             const pil=(v,t,on)=>`<button onclick="filterHafazan('${v}', this)" class="hafazan-filter px-3.5 py-1.5 rounded-full text-xs transition ${on?'font-bold bg-emerald-800 text-white shadow-sm':'font-semibold bg-white text-slate-600 border border-slate-200'}">${t}</button>`;
             $('pils').innerHTML=pil('all','Semua ('+hafazanRecords.length+')',1)+tkh.slice(0,2).map(d=>pil(d,d.slice(0,5)+' ('+hafazanRecords.filter(x=>x.date===d).length+')')).join('');
-            $('senarai').innerHTML=H.map(x=>{const [t,c,i]=T[x.status]||[h(x.status),'slate','circle'];return `<div class="py-2.5 flex items-center justify-between"><div class="flex items-center gap-3"><span class="w-2.5 h-2.5 rounded-full bg-${c}-500"></span><span class="text-xs font-semibold text-slate-700">${dmy(x.log_date)}</span></div><span class="inline-flex items-center gap-1 text-[11px] font-bold bg-${c}-100 text-${c}-800 px-2.5 py-1 rounded-full"><i data-lucide="${i}" class="w-3 h-3"></i> ${t}</span></div>`}).join('')||'<p class="text-xs text-slate-400">Tiada rekod.</p>';
+            paparSenaraiHadir();
             $('kesList').innerHTML=D.kesalahan.map(x=>`<p class="py-1">${dmy(x.tarikh)} · ${h(x.jenis)} ${h(x.catatan)}</p>`).join('');
             leaveRequests=D.mohon.map(x=>({type:x.jenis,date:dmy(x.tarikh),note:x.nota,status:x.status}));
             $('umum').innerHTML=D.umum.map((u,i)=>{const [w,c,ic]=i%2?['from-sky-50 to-teal-50 border-sky-200/80','sky','compass']:['from-amber-50 to-orange-50 border-amber-200/80','amber','megaphone'];return `<div class="bg-gradient-to-r ${w} border rounded-2xl p-3.5 flex items-start gap-3"><div class="w-9 h-9 rounded-xl bg-${c}-500 text-white flex items-center justify-center shrink-0"><i data-lucide="${ic}" class="w-4 h-4"></i></div><div><div class="flex items-center gap-2"><h3 class="text-xs font-extrabold text-${c}-950">${h(u.tajuk)}</h3><span class="text-[9px] font-bold bg-${c}-200/70 text-${c}-900 px-1.5 py-0.5 rounded-full">${h(u.label)}</span></div><p class="text-[11px] text-${c}-900/80 mt-1 leading-relaxed whitespace-pre-line">${h(u.isi)}</p></div></div>`}).join('')||'<p class="text-xs text-slate-400">Tiada pengumuman.</p>';
