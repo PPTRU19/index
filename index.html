@@ -489,7 +489,7 @@ window.uiSahkan=msg=>new Promise(res=>{
         currentUser = session.user;
         loginView.classList.add("hidden");
         homeView.classList.remove("hidden");
-        userBadge.textContent = session.user.email.split("@")[0];
+        userBadge.textContent = 'Guru'; sb.from('guru_profiles').select('nama').eq('id', session.user.id).maybeSingle().then(({data}) => { if (data?.nama) userBadge.textContent = data.nama; });
         loadPrayerTimes();
         muatProfilGuru().then(loadStudents).then(() => activeTab ? openTab(activeTab) : showDashboard());
       } else {
