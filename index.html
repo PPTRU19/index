@@ -3003,6 +3003,15 @@ addEventListener('touchmove',e=>{
 addEventListener('touchend',()=>{if(jauh)location.reload();y=null;jauh=false});
 })();
 </script>
+
+<style>
+@media (min-width:900px){
+  .app:has(#login-view:not(.hidden)){max-width:none!important;margin:0!important;padding:0!important}
+  #login-view:not(.hidden){display:grid!important;grid-template-columns:1.2fr 1fr;align-items:stretch;max-width:none!important;margin:0!important;padding:0!important;min-height:100vh}
+  #login-view .lg-head{display:flex;flex-direction:column;justify-content:center;align-items:center;margin:0!important;border-radius:0!important}
+  #login-view #login-form{width:100%;max-width:440px;box-sizing:border-box;align-self:center;justify-self:center;margin:0!important;padding:32px!important}
+}
+</style>
   
 </body>
 </html>
